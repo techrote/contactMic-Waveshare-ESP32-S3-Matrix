@@ -7,8 +7,10 @@ qualify a QMI8658C physical acquisition profile or certify usable contact bandwi
 ## Install and launch on Windows
 
 The portable CI package contains **ContactMicLab.exe**, its supporting files and a
-source/build receipt. Extract the whole package. Run the executable, or use
-launch-contactmic-lab.cmd alongside it. Keep the application console open; Ctrl+C
+source/build receipt. Extract the whole package and run START-LAB.cmd, or run
+ContactMicLab/ContactMicLab.exe directly. The source checkout also supplies
+launch-contactmic-lab.cmd for its local Python environment (or an executable placed
+alongside that launcher). Keep the application console open; Ctrl+C
 ends the local server. A browser opens a loopback URL containing a per-launch token.
 The application never enumerates, connects to or starts a physical device on launch.
 
@@ -247,3 +249,20 @@ Software tests, screenshots, package builds and CI results must be tied to their
 exact source head. They do not supersede [CM-009 acquisition review](CM-009-ACQUISITION-REVIEW.md),
 [CM-009 cloud handoff](CM-009-CLOUD-HANDOFF.md), the original USB/BLE contracts or the
 physical fixture/lifecycle/native-recording requirements of #15 and #17.
+
+### Retained local observations
+
+The [local observation ledger](../evidence/cm010/desktop-local-observations.json)
+records 8 application/lifecycle tests, 2 simulated USB hook tests and 11 listening
+tests, including the 600-second synthetic file case. It retains all six local
+browser attempt outcomes. Attempts 005 and 006 completed the full workflow with
+Playwright 1.56.0 and Chromium 141.0.7390.37; attempt 006 also decoded the exported
+PCM in the actual browser and checked its duration without starting playback.
+
+The [attempt 006 receipt](../evidence/cm010/desktop-browser-local-006.json),
+[source-file snapshot](../evidence/cm010/desktop-browser-local-006-source.json)
+and [comparison screenshot](../evidence/cm010/desktop-comparison-local-006.png)
+identify this software observation. The snapshot is a base commit plus explicit
+file hashes, not a claim that later integration source was already tested.
+Exact integration-head Ubuntu/Windows and portable package results belong to
+their separate CI receipts. All displayed recordings are synthetic.

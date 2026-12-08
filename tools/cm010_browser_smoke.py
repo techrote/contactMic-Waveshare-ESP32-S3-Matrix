@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,25 @@ sys.path.insert(0, str(ROOT / "host" / "src"))
 
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def source_identity(application):
+    identity = {"playwright_version": importlib.metadata.version("playwright"),
+                "python": sys.version, "application_executable": str(application.resolve()) if application else None,
+                "application_sha256": sha256(application) if application else None}
+    for key, command in (("source_commit", ["git", "rev-parse", "HEAD"]),
+                         ("source_tree", ["git", "rev-parse", "HEAD^{tree}"]),
+                         ("tracked_changes", ["git", "status", "--porcelain", "--untracked-files=no"])):
+        try:
+            identity[key] = subprocess.check_output(command, cwd=ROOT, text=True, timeout=10).strip()
+        except (OSError, subprocess.SubprocessError):
+            identity[key] = None
+    paths = list((ROOT / "host" / "src" / "contactmic").glob("lab*.py"))
+    paths += list((ROOT / "host" / "src" / "contactmic" / "lab_assets").glob("*"))
+    paths += [Path(__file__).resolve()]
+    identity["source_files_sha256"] = {path.relative_to(ROOT).as_posix(): sha256(path)
+                                       for path in sorted(paths) if path.is_file()}
+    return identity
 
 
 def start_app(workspace, *, executable=None, recording=None):
@@ -118,6 +138,7 @@ def browser_checks(args):
     process = page = None
     started = time.monotonic()
     try:
+        receipt["source_identity"] = source_identity(args.application)
         process, launch = start_app(workspace, executable=args.application)
         receipt["checks"]["launch_opens_no_hardware"] = launch["hardware_opened"] is False
         with sync_playwright() as playwright:
@@ -203,6 +224,14 @@ def browser_checks(args):
             listening = Path(derived["path"])
             receipt["checks"]["listening_verification"] = verify_listening(listening)
             assert derived["diagnostics"]["counts"]["physical_samples_recovered"] == 0
+            # Explicit metadata loading verifies actual browser PCM decoding;
+            # playback remains stopped and no physical capture is requested.
+            page.locator("audio").evaluate("audio => audio.load()")
+            page.wait_for_function("() => document.querySelector('audio').readyState >= 1", timeout=15000)
+            duration = page.locator("audio").evaluate("audio => audio.duration")
+            expected_duration = derived["diagnostics"]["counts"]["pcm_samples"] / derived["diagnostics"]["output_rate_hz"]
+            assert abs(duration - expected_duration) < 1 / derived["diagnostics"]["output_rate_hz"]
+            receipt["checks"]["browser_pcm_decoded_duration_s"] = duration
             expect(page.locator("#downloads a")).to_have_count(4)
             assert sha256(first_path) == first_hash
             receipt["checks"]["raw_bytes_unchanged_after_processing"] = True

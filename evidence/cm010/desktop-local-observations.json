@@ -33,13 +33,20 @@
       "tests": 10,
       "elapsed_s": 6.322,
       "notes": "Synthetic tone PCM oracle, exact 17-frame unsupported gap, masks/reset/scale/cancel/save-failure/streaming/corruption checks."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_listening.py -v",
+      "result": "passed",
+      "tests": 11,
+      "elapsed_s": 3.731,
+      "source_snapshot": "desktop-browser-local-006-source.json",
+      "notes": "Includes 600-second explicitly synthetic source, 76,800 input rows, 28,799,626 output frames, 57,599,296-byte WAV; blocks <=32,768. Represented duration is not a physical sustained capture."
     }
   ],
   "browser_runtime": {
-    "automation": "Playwright 1.62.0 observed installed",
-    "chromium": "System launcher executable missing target /usr/lib/chromium/chromium",
-    "download": "Matching Playwright Chromium download returned HTTP403",
-    "firefox": "Explicit local /tmp/lineimation-browser-tools/firefox-1538/firefox/firefox; real rendered empty UI screenshot observed"
+    "automation": "Playwright 1.56.0",
+    "chromium": "Chromium 141.0.7390.37 headless shell1194; matching runtime installed via Playwright's automatic official fallback mirror",
+    "previous_attempts": "Playwright1.62.0 system Chromium missing, initial1.56 CDN403 then official fallback download success; all retained above."
   },
   "browser_attempts": [
     {
@@ -87,15 +94,112 @@
       "stage": "browser driver launch",
       "reason": "Browser connection closed; /tmp observed99%full with54MB available; environment then disconnected",
       "completed_actions": 0
+    },
+    {
+      "attempt": 5,
+      "receipt": "desktop-browser-local-005.json",
+      "status": "passed",
+      "elapsed_s": 27.151760932996694,
+      "engine": "chromium",
+      "browser_version": "141.0.7390.37",
+      "completed_actions": 10,
+      "observed_checks": {
+        "browser_errors": 0,
+        "fixture_persisted": {
+          "path": "/workspace/scratch/8d3916d1ee26/cm010-browser-c-05/workspace/recordings/synthetic-tones-49038875f8dc.cmlab",
+          "rows": 2048,
+          "sha256": "e1a598ad9445fd197da078edd89583290d4fa298dac3a5a696573da8986cdba6",
+          "source_kind": "synthetic"
+        },
+        "gaps_reported": 17,
+        "launch_opens_no_hardware": true,
+        "listening_verification": {
+          "counts": {
+            "clipped_output_samples": 0,
+            "interpolated_output_samples": 0,
+            "invalid_output_silence_samples": 6000,
+            "pcm_samples": 71954,
+            "physical_samples_recovered": 0
+          },
+          "output_rate_hz": 48000,
+          "physical_acceptance": "HOLD",
+          "physical_samples_recovered": 0,
+          "schema": "contactmic.lab.listening.v1",
+          "source_sha256": "e1a598ad9445fd197da078edd89583290d4fa298dac3a5a696573da8986cdba6",
+          "verified": true
+        },
+        "no_automatic_fixture": true,
+        "pointer_selection": {
+          "end_s": 1.493512,
+          "start_s": 0.535247
+        },
+        "raw_bytes_unchanged_after_processing": true,
+        "report_verification": {
+          "files": 6,
+          "integrity": "verified",
+          "physical_acceptance": "HOLD",
+          "schema": "contactmic.lab.export-verification.v1"
+        },
+        "restart_reopens_same_bytes_and_markers": true,
+        "selected_rows": 1536
+      }
+    },
+    {
+      "attempt": 6,
+      "receipt": "desktop-browser-local-006.json",
+      "status": "passed",
+      "elapsed_s": 26.53459993100114,
+      "engine": "chromium",
+      "browser_version": "141.0.7390.37",
+      "completed_actions": 10,
+      "observed_checks": {
+        "browser_errors": 0,
+        "browser_pcm_decoded_duration_s": 1.499042,
+        "fixture_persisted": {
+          "path": "/workspace/scratch/8d3916d1ee26/cm010-browser-c-06/workspace/recordings/synthetic-tones-e226d0798175.cmlab",
+          "rows": 2048,
+          "sha256": "815c92cd08202991efa8ed25093762060a7f7a97e2992898865cd7f87b0a61d5",
+          "source_kind": "synthetic"
+        },
+        "gaps_reported": 17,
+        "launch_opens_no_hardware": true,
+        "listening_verification": {
+          "counts": {
+            "clipped_output_samples": 0,
+            "interpolated_output_samples": 0,
+            "invalid_output_silence_samples": 6000,
+            "pcm_samples": 71954,
+            "physical_samples_recovered": 0
+          },
+          "output_rate_hz": 48000,
+          "physical_acceptance": "HOLD",
+          "physical_samples_recovered": 0,
+          "schema": "contactmic.lab.listening.v1",
+          "source_sha256": "815c92cd08202991efa8ed25093762060a7f7a97e2992898865cd7f87b0a61d5",
+          "verified": true
+        },
+        "no_automatic_fixture": true,
+        "pointer_selection": {
+          "end_s": 1.493512,
+          "start_s": 0.535247
+        },
+        "raw_bytes_unchanged_after_processing": true,
+        "report_verification": {
+          "files": 6,
+          "integrity": "verified",
+          "physical_acceptance": "HOLD",
+          "schema": "contactmic.lab.export-verification.v1"
+        },
+        "restart_reopens_same_bytes_and_markers": true,
+        "selected_rows": 1536
+      }
     }
   ],
-  "browser_disposition": "Full GUI workflow has not yet passed. CI must run final smoke source; partial screenshots are not workflow qualification.",
-  "artifact_availability": "This ledger is reconstructed from observed command outputs and read receipt excerpts. Original attempt directories were on volatile /tmp before host disconnected; their continued availability is not asserted.",
+  "browser_disposition": "Two complete GUI workflows passed locally. Attempt006 also verifies actual browser PCM metadata decoding/duration without playback. Integration exact-head CI remains separate.",
+  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint.",
   "outstanding": [
     "final source Ubuntu/Windows CI",
-    "real browser workflow completion",
     "Windows portable executable package checks",
-    "600-second synthetic long-file check newly added and not locally executed",
     "all physical gates from #15/#17"
   ],
   "evidence_boundary": "A 600-second synthetic file test represents file length only. It is not a 600-second MEDIUM physical capture."
