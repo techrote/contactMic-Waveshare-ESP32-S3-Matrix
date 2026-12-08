@@ -201,7 +201,8 @@ class Receiver:
             result["cleanup_errors"] = self.cleanup_errors.copy()
         return result
 
-    async def run(self, device, *, sink=None, client_factory=None, report: Callable[[dict], None] | None = None) -> dict:
+    async def run(self, device, *, sink=None, client_factory=None, report: Callable[[dict], None] | None = None,
+                  packet_observer=None) -> dict:
         if self._running:
             raise ReceiverError("This receiver already owns an active connection")
         self._running = True
@@ -246,11 +247,18 @@ class Receiver:
                 frame = decode_audio(data)
             except ProtocolError:
                 self.pipeline.diagnostics.invalid_frames += 1
+                if packet_observer is not None:
+                    packet_observer(bytes(data), None, False, session)
                 return
             if session is None or frame.rate_millihz != session.rate_millihz or frame.descriptor != session.descriptor:
+                if packet_observer is not None:
+                    packet_observer(bytes(data), frame, False, session)
                 raise ReceiverError("Audio metadata differs from the prepared session; reconnect required")
             accepted = self.pipeline.diagnostics.accepted_packets
             values = self.pipeline.process(frame)
+            if packet_observer is not None:
+                # Joined worker owns recording I/O; notification callback remains bounded.
+                packet_observer(bytes(data), frame, self.pipeline.diagnostics.accepted_packets != accepted, session)
             if self.pipeline.diagnostics.accepted_packets != accepted:
                 self.last_valid_packet = time.monotonic()
             if sink is not None and values:

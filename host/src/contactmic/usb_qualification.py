@@ -6,6 +6,7 @@ native OS UAC input, never from BLE or serial PCM. CDC is a correlated side chan
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -363,7 +364,17 @@ def hardware_modules():
     return serial, list_ports, sounddevice
 
 
-def capture(args, *, modules=None) -> int:
+def capture(args, *, modules=None, cancel_event=None, observation=None) -> int:
+    """Capture one generation with optional cooperative application hooks.
+
+    cancel_event must provide threading.Event's is_set/wait methods. Owners
+    still close devices/writers and retain partial evidence on cancellation.
+    observation receives a detached row after raw evidence has been flushed;
+    it must return promptly and perform no UI work or device operations. The
+    ordinary CLI supplies neither hook and retains its existing behavior.
+    """
+    if cancel_event is not None and cancel_event.is_set():
+        raise QualificationError("capture cancelled before device access")
     if not math.isfinite(args.duration) or not 0 < args.duration <= 7200:
         raise QualificationError("duration must be >0 and <=7200 seconds")
     if args.purpose == "sustained" and (args.duration < 600 or args.policy not in ("high", "medium") or args.led_state != "off"):
@@ -415,6 +426,8 @@ def capture(args, *, modules=None) -> int:
         start = time.monotonic(); baseline = None
         with (directory / "telemetry.jsonl").open("x", encoding="utf-8") as log:
             while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    raise QualificationError("operator cancelled capture; partial evidence retained")
                 data = link.request()
                 failure = None
                 if (data["serial"], data["boot_id"], data["firmware"], data["elf_sha256"]) != tuple(
@@ -439,6 +452,8 @@ def capture(args, *, modules=None) -> int:
                     if elapsed >= args.duration:
                         row["phase"] = "final"; complete = True
                 log.write(json.dumps(row, allow_nan=False) + "\n"); log.flush(); rows.append(row)
+                if observation is not None:
+                    observation(deepcopy(row))
                 # Retain the observation which triggered an abort, not just its reason.
                 # Raw CDC bytes above also survive malformed/source-unavailable replies.
                 if failure:
@@ -455,7 +470,10 @@ def capture(args, *, modules=None) -> int:
                     break
                 if time.monotonic()-start > args.duration + 20 or len(rows) >= MAX_ROWS - 2:
                     raise QualificationError("capture deadline exceeded without enough valid audio")
-                time.sleep(1)
+                if cancel_event is None:
+                    time.sleep(1)
+                else:
+                    cancel_event.wait(1)
     except KeyboardInterrupt:
         metadata["error"] = "operator aborted capture"
     except Exception as exc:

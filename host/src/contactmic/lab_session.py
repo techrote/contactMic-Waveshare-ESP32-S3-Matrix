@@ -193,7 +193,7 @@ class SessionWriter:
         self.metadata = _metadata(metadata)
         self.metadata.setdefault("session_id", str(uuid.uuid4()))
         self.metadata.setdefault("created_utc", datetime.now(timezone.utc).isoformat())
-        self.metadata.setdefault("physical_acceptance", "HOLD")
+        self.metadata["physical_acceptance"] = "HOLD"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         os.close(fd)

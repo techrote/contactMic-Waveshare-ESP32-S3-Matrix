@@ -1,0 +1,59 @@
+{
+  "schema": "contactmic.lab.reference.observed-summary.v1",
+  "source": "explicit synthetic numerical experiment; no physical recording",
+  "implementation_commit": "5cfc14c",
+  "source_sha256": {
+    "contactmic.lab_analysis": "016984ecb1e0325605af2b3a58364741f33711c7fdcab885a958ef6f9f55677d",
+    "contactmic.lab_fixtures": "3e7d01bb36920cb5cf0fa55d5fac67e630c486df895553ff193db8f63bf5fc8b"
+  },
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "installed_analysis_unit_tests": {
+    "status": "pass",
+    "count": 32,
+    "isolated_imports": true,
+    "source_hash_verification": "pass"
+  },
+  "reference_run": {
+    "status": "pass",
+    "case_count": 21,
+    "welch_cases": 20,
+    "irregular_frequency_cases": 1,
+    "max_absolute_psd_error": 1.7763568394002505e-15
+  },
+  "large_recording": {
+    "source": "synthetic",
+    "rows": 600000,
+    "duration_s": 600,
+    "elapsed_s": 0.7777054640027927,
+    "waveform_points": 1000,
+    "envelope_points": 1000,
+    "spectrogram_columns": 100,
+    "json_bytes": 1475762,
+    "frequency_error_hz": 1.6697754290362354e-11,
+    "status": "pass",
+    "physical_acceptance": false
+  },
+  "evidence_limit": "This compact summary transcribes values observed in tool output before the executor became offline. The full per-case receipt was written to the executor but is unavailable at publication; its unobserved detail is not reconstructed. Rerun tools/cm010_analysis_reference.py for a new complete receipt.",
+  "previous_attempts": [
+    {
+      "description": "Initial implementation before executor reset",
+      "tests": 28,
+      "status": "pass",
+      "limitation": "Local implementation lost with volatile /tmp; not this published source identity"
+    },
+    {
+      "description": "Recovered implementation source test",
+      "tests": 32,
+      "status": "pass"
+    },
+    {
+      "description": "Recovered non-editable installed implementation test and source verification",
+      "tests": 32,
+      "status": "pass"
+    }
+  ],
+  "physical_acceptance": false,
+  "physical_captures_performed": 0
+}

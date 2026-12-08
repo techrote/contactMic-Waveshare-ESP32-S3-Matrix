@@ -1,3 +1,3 @@
-"""ContactMic host bridge; importing this package does not access hardware."""
+"""ContactMic host laboratory; imports do not access hardware."""
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.2.0.dev0"

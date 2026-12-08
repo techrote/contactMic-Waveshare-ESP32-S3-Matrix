@@ -69,6 +69,8 @@ def evaluate_budget(*, source_rate_millihz=REPORTED_MEDIUM_MILLIHZ,
         _nonnegative(reported_drdy_high_us, "reported_drdy_high_us")
     period = Fraction(1_000_000_000, source_rate_millihz)
     conversions = source_rate_millihz * duration_s // 1000
+    if conversions <= 0:
+        raise ValueError("reference duration contains no source intervals; denominator unavailable")
     rows = []
     for sequence in SEQUENCES:
         wire = Fraction(sequence.scl_periods * 1_000_000, i2c_hz)
@@ -91,8 +93,17 @@ def evaluate_budget(*, source_rate_millihz=REPORTED_MEDIUM_MILLIHZ,
                    sequence_authority=sequence.authority,
                    incoming_data_discarded_in_locked_or_fifo_read_state=sequence.discards_incoming)
         if sequence.name == "fifo_128_6dof_records":
-            row.update(minimum_updates_discarded_during_one_wire_only_drain=int(wire / period),
-                       record_bytes=12, records_per_drain=128)
+            # A batch drain is not a single-axis sample read. Applying the
+            # single-update formula to 128 records would falsely report ~99%
+            # loss. Expose the read-mode discard bound for a complete batch.
+            for key in ("wire_only_unserved_fraction", "unserved_fraction_floor_with_assumptions",
+                        "fits_source_period_with_assumptions", "capacity_hz_with_assumptions"):
+                row.pop(key)
+            discarded = int(wire / period)
+            row.update(minimum_updates_discarded_during_one_wire_only_drain=discarded,
+                       record_bytes=12, records_per_drain=128,
+                       max_batch_drains_hz_with_assumptions=capacity,
+                       full_batch_best_phase_read_mode_loss_fraction=discarded / (128 + discarded))
         else:
             row["finite_window"] = dict(external_source_intervals=conversions,
                                         generous_max_completions=maximum_completions,

@@ -32,6 +32,7 @@ class DSPConfig:
     highpass_hz: float = 20.0
     lowpass_hz: float | None = None  # auto = .4*min rates; 0 explicitly bypasses.
     fir_taps: int = 129
+    anti_alias_min_db: float = 40.0
     output_rate_hz: float = 48000.0
     gain: float = 1.0
     interpolate_gap_samples: int = 0
@@ -45,6 +46,7 @@ class DSPConfig:
             _finite(self.lowpass_hz, "lowpass_hz")
         _finite(self.output_rate_hz, "output_rate_hz", minimum=1, maximum=192000)
         _finite(self.gain, "gain", maximum=10000)
+        _finite(self.anti_alias_min_db, "anti_alias_min_db", minimum=20, maximum=100)
         if type(self.fir_taps) is not int or not 3 <= self.fir_taps <= 2049 or self.fir_taps % 2 == 0:
             raise ValueError("fir_taps must be odd and between 3 and 2049")
         if type(self.interpolate_gap_samples) is not int or not 0 <= self.interpolate_gap_samples <= 32:
@@ -249,6 +251,42 @@ def _timebase(times, indices, declared_rate):
                 jitter_max_s=float(np.max(np.abs(residual))),
                 interval_jitter_max_s=float(np.max(np.abs(np.diff(times) - slope * np.diff(indices)))))
 
+def anti_alias_rejection(coefficients, sample_rate_hz, output_rate_hz):
+    """Conservative continuous-frequency FIR bound above output Nyquist.
+
+    The centered FIR has |dH/d(angular frequency)| <= sum|k*h[k]|.
+    A dense FFT grid plus the exact lower band edge therefore bounds an
+    inter-grid maximum by adding this Lipschitz constant times half a grid
+    interval. This is a digital-filter bound, not sensor anti-alias proof.
+    """
+    np = _numpy()
+    h = np.asarray(coefficients, dtype=np.float64)
+    if h.ndim != 1 or not 1 <= len(h) <= 2049 or not np.all(np.isfinite(h)):
+        raise ValueError("FIR coefficient vector invalid")
+    rate = _finite(sample_rate_hz, "sample_rate_hz", minimum=1, maximum=192000)
+    output = _finite(output_rate_hz, "output_rate_hz", minimum=1, maximum=192000)
+    if output >= rate * (1 - 1e-9):
+        return dict(required=False, reason="no reduction of the derived uniform grid rate")
+    nfft = 65536
+    frequencies = np.fft.rfftfreq(nfft, 1 / rate)
+    response = np.abs(np.fft.rfft(h, nfft))
+    k = np.arange(len(h)) - (len(h) - 1) / 2
+    at_boundary = abs(np.sum(h * np.exp(-1j * np.pi * output / rate * k)))
+    sampled_max = max(float(np.max(response[frequencies >= output / 2])), float(at_boundary))
+    derivative_bound = float(np.sum(np.abs(k * h)))
+    upper = sampled_max + derivative_bound * math.pi / nfft + 1e-12
+    if not math.isfinite(upper):
+        raise ValueError("nonfinite FIR response bound")
+    return dict(required=True, stopband_from_hz=output / 2, stopband_to_hz=rate / 2,
+                sampled_stopband_amplitude=sampled_max,
+                continuous_stopband_amplitude_upper_bound=upper,
+                attenuation_reference="unit-DC-gain FIR only; excludes irregular gridding, high-pass and listening gain",
+                sampled_peak_rejection_db=-20 * math.log10(max(sampled_max, 1e-15)),
+                conservative_rejection_db=-20 * math.log10(max(upper, 1e-15)),
+                grid_points=nfft // 2 + 1,
+                method="FFT plus exact band edge and centered-FIR derivative bound",
+                scope="uniform digital processing grid only; existing sensor aliases remain")
+
 def _highpass(samples, rate, cutoff):
     np = _numpy()
     if not cutoff:
@@ -351,6 +389,9 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
         half = (len(kernel) - 1) // 2
         padding_s = half / rate
         response = filter_response(kernel, rate, highpass_hz=config.highpass_hz, points=257)
+        rejection = anti_alias_rejection(kernel, rate, config.output_rate_hz)
+        if rejection["required"] and rejection["conservative_rejection_db"] < config.anti_alias_min_db:
+            raise ValueError("configured FIR has insufficient anti-alias rejection; increase fir_taps or lower lowpass_hz")
         count = _grid_count(float(t[0]), float(t[-1]), config.output_rate_hz)
         if count > 192000 * 7200:
             raise ValueError("DSP epoch exceeds two hours of output; select an interval")
@@ -395,6 +436,7 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
         epochs.append(_Epoch(segment, float(t[0]), float(t[-1]), count, runs))
         epoch_reports.append(dict(segment_id=segment, input_samples=len(t), output_samples=count,
             clock=clock, lowpass_hz=cutoff, fir_taps=len(kernel), digital_response=response,
+            anti_alias_rejection=rejection,
             fir_lookahead_s=padding_s, linear_interpolation_lookahead_s=1 / rate,
             highpass_initialization="first valid value initializes bias independently in each run",
             highpass_approximate_5_time_constants_s=0 if not config.highpass_hz else 5 / (2 * math.pi * config.highpass_hz),
@@ -415,6 +457,8 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
         invalid_input_samples=invalid, timestamp_processing_breaks=timestamp_breaks,
         listening_interpolated_missing_intervals=fills, short_runs_without_full_filter_support=short,
         raw_rail_observations_by_axis=rails, all_output_is_derived=True,
+        output_signal_kind="derived_signal", output_index_domain="derived_output",
+        output_units=metadata.get("units", "unspecified"),
         interpolated_mask_meaning="output influenced by explicit short-gap listening interpolation; never recovered measurement",
         invalid_output_policy="NaN and false valid_mask; PCM conversion must explicitly count silence",
         filter_boundary_policy="trim incomplete FIR support; no invented sensor zero-padding",
