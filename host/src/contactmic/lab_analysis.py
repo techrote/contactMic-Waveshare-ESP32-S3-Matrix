@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 import json
 import math
 
-ANALYSIS_VERSION = "cm010.analysis.2"
+ANALYSIS_VERSION = "cm010.analysis.3"
 MAX_ABS_TIMESTAMP_S = 1e12
 
 
@@ -475,10 +475,37 @@ def analyze_samples(times_s, values, *, source_indices=None, valid_mask=None,
 
 
 def analyze_recording(recording, config=None):
-    """Adapter for :class:`contactmic.lab_session.Recording`."""
-    return analyze_samples(recording.times_s, recording.values, axes=recording.axes,
-                           source_indices=recording.source_indices, valid_mask=recording.valid_mask,
-                           segment_ids=recording.segment_ids, metadata=recording.metadata, config=config)
+    """Analyze a Recording and retain its declared file/selection provenance.
+
+    This adapter does not read a path or authenticate caller-supplied metadata.
+    Report export compares recording_sha256 with the actual included file bytes.
+    In-memory recordings have no file binding unless the caller supplies one.
+    """
+    metadata = dict(recording.metadata)
+    recording_hash = metadata.get("original_file_sha256")
+    if recording_hash is not None:
+        if (not isinstance(recording_hash, str) or len(recording_hash) != 64
+                or any(c not in "0123456789abcdefABCDEF" for c in recording_hash)):
+            raise ValueError("original_file_sha256 must be a 64-digit hexadecimal SHA-256")
+        recording_hash = recording_hash.lower()
+    result = analyze_samples(recording.times_s, recording.values, axes=recording.axes,
+                             source_indices=recording.source_indices, valid_mask=recording.valid_mask,
+                             segment_ids=recording.segment_ids, metadata=metadata, config=config)
+    identity_keys = ("source_kind", "signal_kind", "physical_profile", "timebase",
+                     "firmware_identity", "device_session_id", "prepared_status",
+                     "configuration", "fixture", "provenance")
+    provenance = {
+        "recording_sha256": recording_hash,
+        "original_file": metadata.get("original_file"),
+        "selection": metadata.get("selection"),
+        "recording_status": metadata.get("recording_status"),
+        "binding": "caller_declared_file_sha256" if recording_hash else "unbound_in_memory_recording",
+        "source_identity": {key: metadata[key] for key in identity_keys if key in metadata},
+    }
+    # Detach nested selection/identity objects so a later UI edit cannot mutate
+    # the provenance of an already computed analysis result.
+    result["provenance"] = json.loads(json.dumps(provenance, allow_nan=False))
+    return result
 
 
 def compare_analyses(left, right):

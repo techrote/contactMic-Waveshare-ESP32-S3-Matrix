@@ -2,6 +2,7 @@
 import cmath
 import json
 import math
+from types import SimpleNamespace
 import unittest
 
 try:
@@ -9,7 +10,7 @@ try:
 except ImportError:
     np = None
 
-from contactmic.lab_analysis import (AnalysisConfig, analyze_samples, compare_analyses,
+from contactmic.lab_analysis import (AnalysisConfig, analyze_recording, analyze_samples, compare_analyses,
                                     compare_events, harmonic_inspection, irregular_spectrum)
 from contactmic.lab_fixtures import FIXTURE_NAMES, fixture_data
 
@@ -329,6 +330,45 @@ class ScientificAnalysisTests(unittest.TestCase):
         left = self.analyze(np.sin(np.arange(512)), metadata={"range_g": 2})
         right = self.analyze(np.sin(np.arange(512)), metadata={"range_g": 4})
         self.assertFalse(compare_analyses(left, right)["amplitudes_comparable"])
+
+    def test_recording_adapter_preserves_selection_identity_without_numeric_change(self):
+        data = fixture_data("tones", duration_s=1)
+        data["metadata"].update({
+            "original_file_sha256": "A7" * 32,
+            "original_file": "/operator/selection.cmlab",
+            "selection": {"start_s": 1.25, "end_s": 2.25},
+            "recording_status": "interrupted",
+            "firmware_identity": {"source_commit": "unknown", "elf_sha256": None},
+        })
+        reference = analyze_samples(**data)
+        result = analyze_recording(SimpleNamespace(**data))
+        provenance = result.pop("provenance")
+        self.assertEqual(result, reference)
+        self.assertEqual(provenance["recording_sha256"], "a7" * 32)
+        self.assertEqual(provenance["selection"], {"start_s": 1.25, "end_s": 2.25})
+        self.assertEqual(provenance["recording_status"], "interrupted")
+        self.assertEqual(provenance["source_identity"]["source_kind"], "synthetic")
+        self.assertEqual(provenance["source_identity"]["firmware_identity"]["source_commit"], "unknown")
+        self.assertEqual(provenance["binding"], "caller_declared_file_sha256")
+        data["metadata"]["selection"]["start_s"] = 100
+        data["metadata"]["firmware_identity"]["source_commit"] = "changed later"
+        self.assertEqual(provenance["selection"]["start_s"], 1.25)
+        self.assertEqual(provenance["source_identity"]["firmware_identity"]["source_commit"], "unknown")
+
+    def test_recording_adapter_keeps_in_memory_fixture_unbound(self):
+        result = analyze_recording(SimpleNamespace(**fixture_data("tones", duration_s=1)))
+        self.assertIsNone(result["provenance"]["recording_sha256"])
+        self.assertIsNone(result["provenance"]["recording_status"])
+        self.assertEqual(result["provenance"]["binding"], "unbound_in_memory_recording")
+        self.assertFalse(result["provenance"]["source_identity"]["fixture"]["physical_evidence"])
+
+    def test_recording_adapter_refuses_malformed_file_hash(self):
+        for malformed in (True, 0, "1234", "z" * 64):
+            with self.subTest(hash=malformed):
+                data = fixture_data("tones", duration_s=1)
+                data["metadata"]["original_file_sha256"] = malformed
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    analyze_recording(SimpleNamespace(**data))
 
 
 @unittest.skipIf(np is None, "optional lab dependency is not installed")

@@ -317,3 +317,28 @@ from source commit `59a40439423c22312501945c500920d507813aff`. These receipts
 qualify the local analysis correction only. Parent integration and hosted CI
 must still qualify their own exact candidate; hardware remains HOLD. The
 original compact receipt 001 is preserved without rewriting its older identity.
+
+
+## Recording and selection provenance
+
+`analyze_recording` adds a `provenance` object to its numeric result. Loaded
+recordings carry the original `.cmlab` byte SHA-256, original path, selected time
+interval, completion/interruption status and available source identities. The
+SHA-256 must have exactly 64 hexadecimal digits; no hash is invented for an
+in-memory fixture. Nested provenance is copied so later user-interface edits
+cannot alter a result already computed. The adapter labels a supplied hash as
+caller-declared: it does not itself reopen the file or authenticate metadata.
+The report exporter must compare this hash with the actual source bytes it
+includes. An external or in-memory result without a hash remains explicitly
+unbound. This does not establish physical acquisition acceptance.
+
+The `cm010.analysis.3` correction changes this adapter only; all numerical
+analysis methods remain unchanged. The independent reference receipt 002
+continues to describe the exact prior analysis module hash. The installed
+analysis tests for revision 3 additionally check selected/interrupted-file
+provenance, detached nested metadata, unbound fixtures, invalid hash refusal and
+equality of numerical output with the direct array interface. All **41 tests
+passed** in the isolated noneditable Python 3.12.16 installation with NumPy
+2.3.5. The complete output and installed source hashes are retained in
+`evidence/cm010/analysis-tests-003.log` and
+`evidence/cm010/analysis-installed-provenance-003.json`.
