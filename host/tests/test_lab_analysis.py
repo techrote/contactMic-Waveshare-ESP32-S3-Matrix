@@ -371,6 +371,43 @@ class ScientificAnalysisTests(unittest.TestCase):
                     analyze_recording(SimpleNamespace(**data))
 
 
+    def test_comparison_retains_both_file_selections_and_analysis_settings(self):
+        data_left = fixture_data("tones", duration_s=1)
+        data_right = fixture_data("tones", duration_s=1)
+        for data, digest, start in ((data_left, "11" * 32, 1), (data_right, "22" * 32, 3)):
+            data["metadata"].update({
+                "original_file_sha256": digest,
+                "selection": {"start_s": start, "end_s": start + 1},
+                "recording_status": "complete",
+            })
+        left = analyze_recording(SimpleNamespace(**data_left), AnalysisConfig(nperseg=128))
+        right = analyze_recording(SimpleNamespace(**data_right), AnalysisConfig(nperseg=256))
+        compared = compare_analyses(left, right)
+        for side, digest, nperseg, start in (("left", "11" * 32, 128, 1), ("right", "22" * 32, 256, 3)):
+            descriptor = compared["inputs"][side]
+            self.assertEqual(descriptor["provenance"]["recording_sha256"], digest)
+            self.assertEqual(descriptor["provenance"]["selection"]["start_s"], start)
+            self.assertEqual(descriptor["configuration"]["nperseg"], nperseg)
+            self.assertEqual(descriptor["analysis_version"], left["version"])
+            self.assertEqual(descriptor["source"]["kind"], "synthetic")
+        self.assertAlmostEqual(compared["axes"]["x"]["ac_rms_ratio"], 1.0)
+        self.assertEqual(compared["axes"]["x"]["spectral_comparison"], "unavailable or grids differ")
+        left["provenance"]["selection"]["start_s"] = 900
+        right["config"]["nperseg"] = 900
+        self.assertEqual(compared["inputs"]["left"]["provenance"]["selection"]["start_s"], 1)
+        self.assertEqual(compared["inputs"]["right"]["configuration"]["nperseg"], 256)
+        json.dumps(compared, allow_nan=False)
+
+    def test_array_comparison_does_not_invent_file_provenance(self):
+        left = self.analyze(np.sin(np.arange(512)))
+        right = self.analyze(2 * np.sin(np.arange(512)))
+        compared = compare_analyses(left, right)
+        self.assertAlmostEqual(compared["axes"]["z"]["ac_rms_ratio"], 2.0)
+        for descriptor in compared["inputs"].values():
+            self.assertIsNone(descriptor["provenance"]["recording_sha256"])
+            self.assertEqual(descriptor["provenance"]["binding"], "unbound_array_analysis")
+
+
 @unittest.skipIf(np is None, "optional lab dependency is not installed")
 class SyntheticFixtureTests(unittest.TestCase):
     def test_all_fixture_manifests_are_explicit_and_reproducible(self):

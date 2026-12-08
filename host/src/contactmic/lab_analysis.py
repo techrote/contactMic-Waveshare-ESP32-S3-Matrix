@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 import json
 import math
 
-ANALYSIS_VERSION = "cm010.analysis.3"
+ANALYSIS_VERSION = "cm010.analysis.4"
 MAX_ABS_TIMESTAMP_S = 1e12
 
 
@@ -513,9 +513,22 @@ def compare_analyses(left, right):
     np = _numpy()
     comparable = all(left["source"].get(key) == right["source"].get(key)
                      for key in ("units", "basis", "signal_kind", "calibration", "range_g"))
+    descriptors = {}
+    for side, analysis in (("left", left), ("right", right)):
+        descriptors[side] = {
+            "analysis_schema": analysis.get("schema"),
+            "analysis_version": analysis.get("version"),
+            "configuration": analysis.get("config", {}),
+            "source": analysis.get("source", {}),
+            "provenance": analysis.get("provenance", {
+                "recording_sha256": None, "binding": "unbound_array_analysis"}),
+        }
+    # Retain each input's own settings and source hash, without a live reference
+    # to mutable UI dictionaries. Numeric comparison does not authenticate data.
+    descriptors = json.loads(json.dumps(descriptors, allow_nan=False))
     output = {"schema": "contactmic.lab.comparison.v1", "amplitudes_comparable": comparable,
               "reason": "matching signal/unit/calibration/range basis" if comparable else "unit, signal, calibration or range basis differs",
-              "axes": {}}
+              "inputs": descriptors, "axes": {}}
     for axis in sorted(set(left["axes"]) & set(right["axes"])):
         a, b = left["axes"][axis], right["axes"][axis]
         ar, br = a["statistics"]["ac_rms"], b["statistics"]["ac_rms"]

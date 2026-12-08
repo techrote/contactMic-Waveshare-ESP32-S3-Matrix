@@ -342,3 +342,25 @@ passed** in the isolated noneditable Python 3.12.16 installation with NumPy
 2.3.5. The complete output and installed source hashes are retained in
 `evidence/cm010/analysis-tests-003.log` and
 `evidence/cm010/analysis-installed-provenance-003.json`.
+
+
+## Comparison input identities
+
+The `cm010.analysis.4` follow-up retains detached left/right input descriptors
+in `compare_analyses(...)["inputs"]`: analysis schema and version, complete
+analysis settings, source basis, and recording provenance with each selection.
+Array-only analyses are explicitly unbound and receive no invented file hash.
+Numeric comparisons retain their existing unit/basis compatibility checks. The
+comparison does not authenticate source data or establish physical acceptance;
+the exact referenced source recordings and settings must be retained for replay.
+
+Two focused regressions check distinct recording hashes/selections and FFT
+settings, nested-data detachment, and unbound array comparison with a known 2:1
+amplitude ratio. The executor became available before publication, and all
+**43 installed-package tests passed** with isolated imports in Python 3.12.16
+and NumPy 2.3.5. The full output and source hashes are
+`evidence/cm010/analysis-tests-004.log` and
+`evidence/cm010/analysis-installed-provenance-004.json`. The parent integration
+still needs its own exact-source hosted CI. The prior 41-test log and independent
+reference receipts remain attributable to their exact older source hashes,
+without being re-labelled for this revision.
