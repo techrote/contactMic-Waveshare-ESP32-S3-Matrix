@@ -393,7 +393,7 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
         if rejection["required"] and rejection["conservative_rejection_db"] < config.anti_alias_min_db:
             raise ValueError("configured FIR has insufficient anti-alias rejection; increase fir_taps or lower lowpass_hz")
         count = _grid_count(float(t[0]), float(t[-1]), config.output_rate_hz)
-        if count > 192000 * 7200:
+        if float(t[-1] - t[0]) > 7200 or count > 192000 * 7200 + 1:
             raise ValueError("DSP epoch exceeds two hours of output; select an interval")
         total_output += count
         invalid += int(np.count_nonzero(~ok))

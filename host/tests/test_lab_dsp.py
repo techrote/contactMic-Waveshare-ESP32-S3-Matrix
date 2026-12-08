@@ -224,6 +224,12 @@ class LabDSPTests(unittest.TestCase):
         self.assertEqual(d["clipped_output_samples"],2); self.assertEqual(d["invalid_output_silence_samples"],1)
         self.assertEqual(d["physical_samples_recovered"],0)
 
+    def test_two_hour_stream_bound_uses_time_not_maximum_rate(self):
+        with self.assertRaisesRegex(ValueError,"two hours"):
+            prepare_signal([0, .001, 7200.001], [0, 1, 0],
+                           source_indices=[0, 1, 7200001],
+                           metadata=self.meta())
+
     def test_malformed_input_and_expansion_bounds(self):
         t,x=self.signal(seconds=1)
         for cfg in (DSPConfig(fir_taps=20),DSPConfig(highpass_hz=float("nan")),DSPConfig(interpolate_gap_samples=33),DSPConfig(output_rate_hz=0)):
