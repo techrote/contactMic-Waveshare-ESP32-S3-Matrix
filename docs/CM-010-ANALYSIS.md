@@ -31,7 +31,7 @@ with open("synthetic-gaps-analysis.json", "x", encoding="utf-8") as output:
 Real recordings use the same `Recording` adapter after strict capture/import
 validation. The original attachment bytes and immutable `.cmlab` session remain
 the authority. Analysis reports are derived products, identified by
-`cm010.analysis.2`, their complete configuration and the export's source hashes.
+`cm010.analysis.4`, their complete configuration and the export's source hashes.
 An analysis report does not replace the raw recording or the physical evidence
 runner. Keep failed physical attempts and use distinct output names.
 
@@ -364,3 +364,51 @@ and NumPy 2.3.5. The full output and source hashes are
 still needs its own exact-source hosted CI. The prior 41-test log and independent
 reference receipts remain attributable to their exact older source hashes,
 without being re-labelled for this revision.
+
+
+## Integrated recording, DSP, listening and report reference
+
+Run the complete, hardware-free reference from an installed laboratory package:
+
+```sh
+python -I tools/cm010_workflow_reference.py --output cm010-workflow-new-attempt
+```
+
+The new directory retains five labelled synthetic raw recordings, analysis and
+processing settings, a 48 kHz derived listening WAV with its exact support mask,
+and a deterministic report pair containing the original raw recording bytes.
+Every case outcome is retained in `receipt.json`, together with the actual
+installed module hashes, Python/NumPy versions and an artifact inventory. Existing
+output directories are refused. A failed case remains failed while independent
+cases continue. No device API is opened, and the reference needs no SciPy.
+
+The first executed integrated workflow passed all five cases with Python 3.12.16
+and NumPy 2.3.5. The exact installed integration module hashes are recorded in
+`evidence/cm010/workflow-reference-001.json` and
+`evidence/cm010/workflow-installed-provenance-001.json`. The tool was run from a
+noneditable installation built from a disposable copy of the parent source; its
+identity is the recorded module hashes, not an assumed clean Git commit.
+
+| Synthetic experiment | Observed result | Meaning and limit |
+| --- | --- | --- |
+| 64 Hz tone and axis alternative | X fundamental 8191.9512 counts; Y/X AC RMS 0.4999667 | Integer-rounded fixture truth is 8192 peak counts and 0.5 axis ratio; no physical calibration. |
+| High-pass, FIR and twofold interpolation | 7753.6134 output counts; independent transfer prediction differs by 8.19e-12 counts | Closed-form high-pass, independently generated Blackman/sinc FIR and exact twofold interpolation reference; 0.0625 s FIR lookahead is algorithmic only. |
+| Impulses | All three known sample times retained; same-rate bypass error zero; integrated-PSD energy error 2.33e-10 counts squared | Direct discrete energy and repeated-event checks; no contact impulse-response certification. |
+| Gaps and invalid rows | 17 missing intervals plus 5 invalid rows remain 22 unsupported derived frames | Zero measurement interpolation; derived physical source-loss count stays unknown. |
+| Synthetic clock drift | 1029.12 Hz fitted, 5000 ppm relative to nominal 1024 Hz | Timestamp/index consistency only; drift relative to the already declared measured fixture rate is zero. |
+| 2 kHz to 250 Hz downsampling | 129 taps refused at 28.256 dB conservative rejection; 257 taps accepted at 58.361 dB | Digital FIR criterion only. A deliberately unfiltered mathematical control aliases the 400 Hz input to 100 Hz at 4000.142 counts; the admitted path leaves 0.06285 counts at that frequency. |
+
+The selected tone's two report exports had identical SHA-256 and passed manifest
+verification. The original raw byte identity and selected interval remained
+bound to the report. The separate listening WAV had 143954 PCM16 output frames,
+including 6000 explicitly counted filter-boundary silence frames, zero clipping,
+zero requested gap interpolation and zero recovered physical samples. Its 48 kHz
+header is an output cadence; the fixture source is 1024 Hz and physical response
+remains unknown.
+
+The first package-install setup attempt failed with ENOSPC before any experiment
+case ran. The subsequent disposable-source install and the five-case run passed;
+`evidence/cm010/workflow-execution-attempts-001.json` retains both setup outcomes.
+These software experiments do not replace the physical MEDIUM, lifecycle,
+contact-response or native-device recording gates. Parent hosted CI must rerun
+the tool on its own final source identity.
