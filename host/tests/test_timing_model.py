@@ -51,6 +51,10 @@ class TimingModelTests(unittest.TestCase):
         for delay in (-1, float("nan"), float("inf"), 1e300):
             with self.assertRaises(ValueError): evaluate_budget(overheads=Overheads(driver_per_transaction_us=delay))
 
+    def test_zero_reference_denominator_cannot_pass(self):
+        with self.assertRaisesRegex(ValueError,"denominator"):
+            evaluate_budget(source_rate_millihz=1,duration_s=1)
+
     def test_jitter_faults_and_source_denominator(self):
         args = dict(source_rate_hz=1000, intervals=1000, high_window_us=400, read_duration_us=225)
         self.assertEqual(simulate_direct_window(**args)["successful_reads"], 1000)

@@ -69,6 +69,8 @@ def evaluate_budget(*, source_rate_millihz=REPORTED_MEDIUM_MILLIHZ,
         _nonnegative(reported_drdy_high_us, "reported_drdy_high_us")
     period = Fraction(1_000_000_000, source_rate_millihz)
     conversions = source_rate_millihz * duration_s // 1000
+    if conversions <= 0:
+        raise ValueError("reference duration contains no source intervals; denominator unavailable")
     rows = []
     for sequence in SEQUENCES:
         wire = Fraction(sequence.scl_periods * 1_000_000, i2c_hz)
