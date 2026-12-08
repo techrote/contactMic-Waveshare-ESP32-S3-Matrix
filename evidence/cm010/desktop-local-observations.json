@@ -1,0 +1,102 @@
+{
+  "schema": "contactmic.cm010.desktop-local-observations.v1",
+  "date": "2026-12-08",
+  "disposition": "Experimental / Draft / HOLD",
+  "physical_operation": false,
+  "scope": "Observed local software results; no physical USB/BLE test, calibration or source bandwidth qualification.",
+  "tested_source": {
+    "commit": "399a6d1553f7effb796c2f10a93970531914d1c7",
+    "base": "d650b35d66111062be2fd95f9ad63ea2d85af610",
+    "later_changes_not_covered": [
+      "lab_app analyze_recording provenance adapter",
+      "600-second synthetic file streaming test"
+    ]
+  },
+  "unit_runs": [
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_app.py -v",
+      "result": "passed",
+      "tests": 8,
+      "elapsed_s": 19.284,
+      "notes": "Includes real application subprocess launch, HTTP service and reopen in two separate processes."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_usb_control.py -v",
+      "result": "passed",
+      "tests": 2,
+      "elapsed_s": 0.018,
+      "source": "fake USB modules; no physical device"
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_listening.py -v",
+      "result": "passed",
+      "tests": 10,
+      "elapsed_s": 6.322,
+      "notes": "Synthetic tone PCM oracle, exact 17-frame unsupported gap, masks/reset/scale/cancel/save-failure/streaming/corruption checks."
+    }
+  ],
+  "browser_runtime": {
+    "automation": "Playwright 1.62.0 observed installed",
+    "chromium": "System launcher executable missing target /usr/lib/chromium/chromium",
+    "download": "Matching Playwright Chromium download returned HTTP403",
+    "firefox": "Explicit local /tmp/lineimation-browser-tools/firefox-1538/firefox/firefox; real rendered empty UI screenshot observed"
+  },
+  "browser_attempts": [
+    {
+      "attempt": 1,
+      "original_receipt": "/tmp/cm010-browser-c-01/receipt.json",
+      "elapsed_s": 8.206937466005911,
+      "status": "failed",
+      "stage": "before page launch",
+      "reason": "System Chromium launcher points to missing binary",
+      "completed_actions": 0
+    },
+    {
+      "attempt": 2,
+      "original_receipt": "/tmp/cm010-browser-c-02/receipt.json",
+      "elapsed_s": 30.453756571005215,
+      "status": "failed",
+      "stage": "fixture selection",
+      "reason": "Smoke script had not opened collapsed Synthetic test bench; select_option remained hidden; later target crashed",
+      "completed_actions": 0,
+      "observed_checks": [
+        "offline launch",
+        "no automatic fixture",
+        "actual screenshot 01-empty.png"
+      ]
+    },
+    {
+      "attempt": 3,
+      "original_receipt": "/tmp/cm010-browser-c-03/receipt.json",
+      "elapsed_s": 5.48514762600098,
+      "status": "failed",
+      "stage": "first demo job polling",
+      "reason": "Async browser wait returned before demo completed; script corrected to explicit bounded polling",
+      "completed_actions": 0,
+      "observed_checks": [
+        "offline launch",
+        "no automatic fixture",
+        "demo accepted and running"
+      ]
+    },
+    {
+      "attempt": 4,
+      "original_receipt": "/tmp/cm010-browser-c-04/receipt.json",
+      "elapsed_s": 2.0212828799994895,
+      "status": "failed",
+      "stage": "browser driver launch",
+      "reason": "Browser connection closed; /tmp observed99%full with54MB available; environment then disconnected",
+      "completed_actions": 0
+    }
+  ],
+  "browser_disposition": "Full GUI workflow has not yet passed. CI must run final smoke source; partial screenshots are not workflow qualification.",
+  "artifact_availability": "This ledger is reconstructed from observed command outputs and read receipt excerpts. Original attempt directories were on volatile /tmp before host disconnected; their continued availability is not asserted.",
+  "outstanding": [
+    "final source Ubuntu/Windows CI",
+    "real browser workflow completion",
+    "Windows portable executable package checks",
+    "600-second synthetic long-file check newly added and not locally executed",
+    "all physical gates from #15/#17"
+  ],
+  "evidence_boundary": "A 600-second synthetic file test represents file length only. It is not a 600-second MEDIUM physical capture."
+}

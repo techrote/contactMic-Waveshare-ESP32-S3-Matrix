@@ -188,6 +188,33 @@ class ListeningTests(unittest.TestCase):
         self.assertGreater(len(observed), 3)
         self.assertTrue(verify_listening(output)["verified"])
 
+    def test_600_second_synthetic_recording_streams_without_materializing_output(self):
+        from contactmic.lab_dsp import SignalPlan
+        count, rate = 600 * 128, 128
+        indices = np.arange(count)
+        times = indices / rate
+        recording = Recording(times, (12000 * np.sin(2 * np.pi * 8 * times))[:, None],
+            source_indices=indices, metadata={"source_kind": "synthetic",
+                "signal_kind": "acceleration_counts", "units": "counts", "timebase": "synthetic",
+                "nominal_rate_hz": rate, "physical_profile": "SYNTHETIC / long-file software test"})
+        source, output = self.directory / "long.cmlab", self.directory / "long.wav"
+        save_recording(source, recording)
+        original = SignalPlan.iter_blocks
+        sizes = []
+        def blocks(plan, block_size):
+            for block in original(plan, block_size):
+                sizes.append(len(block.values))
+                yield block
+        with patch.object(SignalPlan, "iter_blocks", blocks):
+            export_listening(source, output, config={"max_output_samples": 1024})
+        expected_frames = (count - 1) * (48000 // rate) + 1
+        self.assertEqual(sum(sizes), expected_frames)
+        self.assertLessEqual(max(sizes), 32768)
+        self.assertEqual(output.stat().st_size, 44 + 2 * expected_frames)
+        result = verify_listening(output)
+        self.assertEqual(result["counts"]["pcm_samples"], expected_frames)
+        self.assertEqual(result["physical_samples_recovered"], 0)
+
     def test_corrupt_output_and_malformed_masks_are_rejected(self):
         source = self.source()
         output = self.directory / "corrupt.wav"
