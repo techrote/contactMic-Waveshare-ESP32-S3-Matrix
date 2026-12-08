@@ -7,7 +7,7 @@ try:
 except ImportError:
     np = None
 from contactmic.lab_dsp import (DSPConfig, design_lowpass, filter_response,
-    prepare_signal, process_signal, select_axis, to_pcm16, unwrap_counter_ticks)
+    anti_alias_rejection, prepare_signal, process_signal, select_axis, to_pcm16, unwrap_counter_ticks)
 
 class CounterTimebaseTests(unittest.TestCase):
     def test_wrap_and_explicit_reset(self):
@@ -75,12 +75,77 @@ class LabDSPTests(unittest.TestCase):
     def test_downsampling_alias_rejection_and_bypass_refusal(self):
         fs,out=2000,250; t=np.arange(10000)/fs
         x=1000*np.sin(2*np.pi*40*t)+1000*np.sin(2*np.pi*400*t)
-        r=process_signal(t,x,metadata=self.meta(fs),config=DSPConfig(highpass_hz=0,output_rate_hz=out))
+        r=process_signal(t,x,metadata=self.meta(fs),config=DSPConfig(highpass_hz=0,fir_taps=257,output_rate_hz=out))
         keep=r.valid_mask & (r.times_s>.5) & (r.times_s<4.5)
         self.assertGreater(self.amplitude(r.times_s[keep],r.values[keep],40),990)
         self.assertLess(self.amplitude(r.times_s[keep],r.values[keep],100)/1000,1e-4)
         with self.assertRaisesRegex(ValueError,"anti-alias"):
             process_signal(t,x,metadata=self.meta(fs),config=DSPConfig(highpass_hz=0,lowpass_hz=0,output_rate_hz=out))
+
+    def test_inadequate_fir_and_even_lengths_are_refused(self):
+        t,x=self.signal(rate=2000)
+        for taps in (128, 256):
+            with self.assertRaisesRegex(ValueError,"odd"):
+                process_signal(t,x,metadata=self.meta(2000),
+                               config=DSPConfig(highpass_hz=0,fir_taps=taps,output_rate_hz=250))
+        with self.assertRaisesRegex(ValueError,"insufficient anti-alias"):
+            process_signal(t,x,metadata=self.meta(2000),
+                           config=DSPConfig(highpass_hz=0,fir_taps=129,output_rate_hz=250))
+        accepted=process_signal(t,x,metadata=self.meta(2000),
+                                config=DSPConfig(highpass_hz=0,fir_taps=257,output_rate_hz=250))
+        self.assertGreater(np.count_nonzero(accepted.valid_mask),100)
+        h=design_lowpass(2000,100,257)
+        report=anti_alias_rejection(h,2000,250)
+        f=np.linspace(125,1000,10003)
+        oracle_response=np.abs(np.exp(-2j*np.pi*np.outer(f/2000,np.arange(len(h)))) @ h)
+        oracle_db=-20*np.log10(np.max(oracle_response))
+        self.assertLessEqual(report["conservative_rejection_db"],oracle_db)
+        self.assertGreater(report["conservative_rejection_db"],40)
+
+    def test_highpass_transfer_against_closed_form(self):
+        t,x=self.signal(seconds=4,tone=35,amplitude=1,offset=10)
+        result=process_signal(t,x,metadata=self.meta(),
+                              config=DSPConfig(highpass_hz=20,lowpass_hz=0,output_rate_hz=1000))
+        keep=result.valid_mask & (result.times_s>.5) & (result.times_s<3.5)
+        measured=self.amplitude(result.times_s[keep],result.values[keep],35)
+        pole=math.exp(-2*math.pi*20/1000)
+        z=cmath.exp(-2j*math.pi*35/1000)
+        expected=abs((1+pole)/2*(1-z)/(1-pole*z))
+        self.assertAlmostEqual(measured,expected,delta=1e-10)
+
+    def test_sweep_matches_independent_causal_fir_sum(self):
+        rate=1000
+        t=np.arange(2000)/rate
+        # Known quadratic phase: 10 -> 210 Hz in two seconds.
+        x=np.sin(2*np.pi*(10*t+50*t*t))
+        cfg=DSPConfig(highpass_hz=0,lowpass_hz=160,fir_taps=65,output_rate_hz=1000)
+        result=process_signal(t,x,metadata=self.meta(),config=cfg)
+        h=design_lowpass(rate,160,65)
+        for center in range(100,1900,73):
+            independent=sum(float(h[k])*float(x[center+32-k]) for k in range(65))
+            self.assertTrue(result.valid_mask[center])
+            self.assertAlmostEqual(float(result.values[center]),independent,delta=5e-12)
+
+    def test_ten_minute_synthetic_output_is_streamed_in_bounded_blocks(self):
+        # No WAV or physical source is created. 28.8M derived outputs are consumed
+        # blockwise; resource assertions concern block sizes, not wall speed.
+        rate=895.703
+        indices=np.arange(int(600*rate),dtype=np.int64)
+        keep=~((indices>=100000)&(indices<100003))
+        t=indices[keep]/rate
+        x=1000*np.sin(2*np.pi*50*t)
+        plan=prepare_signal(t,x,source_indices=indices[keep],metadata=self.meta(rate))
+        count=valid=maximum=0
+        for block in plan.iter_blocks(32768):
+            count+=len(block.values)
+            valid+=int(np.count_nonzero(block.valid_mask))
+            maximum=max(maximum,len(block.values))
+        self.assertEqual(count,plan.diagnostics["output_samples"])
+        self.assertGreater(count,28_799_000)
+        self.assertLessEqual(maximum,32768)
+        self.assertLess(valid,count)
+        self.assertEqual(plan.diagnostics["raw_index_gap_intervals"],3)
+        self.assertEqual(plan.diagnostics["listening_interpolated_missing_intervals"],0)
 
     def test_source_alias_is_not_recovered_by_48khz_output(self):
         t=np.arange(2000)/1000

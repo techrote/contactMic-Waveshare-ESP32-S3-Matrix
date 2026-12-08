@@ -20,6 +20,8 @@ class TimingModelTests(unittest.TestCase):
         self.assertFalse(rows["selected_axis"]["wire_fits_reported_high_window"])
         self.assertFalse(rows["optimistic_sparse_lock"]["finite_window"]["meets_medium_loss_necessary_condition"])
         self.assertEqual(rows["fifo_128_6dof_records"]["minimum_updates_discarded_during_one_wire_only_drain"], 123)
+        self.assertNotIn("wire_only_unserved_fraction", rows["fifo_128_6dof_records"])
+        self.assertEqual(rows["fifo_128_6dof_records"]["full_batch_best_phase_read_mode_loss_fraction"], 123/251)
         self.assertFalse(report["physical_accepted"])
 
     def test_existing_cm009_audit_remains_consistent(self):
@@ -33,7 +35,8 @@ class TimingModelTests(unittest.TestCase):
         b = evaluate_budget(overheads=Overheads(4, 12, 3, 2, 1))
         for x, y in zip(a["sequences"], b["sequences"]):
             self.assertGreater(y["service_us_with_assumptions"], x["service_us_with_assumptions"])
-            self.assertLess(y["capacity_hz_with_assumptions"], x["capacity_hz_with_assumptions"])
+            key = "capacity_hz_with_assumptions" if "capacity_hz_with_assumptions" in x else "max_batch_drains_hz_with_assumptions"
+            self.assertLess(y[key], x[key])
         self.assertEqual(b["sequences"][1]["assumed_extra_us"], 54)
 
     def test_safe_arithmetic_never_promotes_physical_status(self):
