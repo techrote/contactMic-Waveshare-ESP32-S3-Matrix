@@ -119,13 +119,20 @@ class LabService:
                               allow_incomplete=bool(request.get("allow_incomplete", False)))
 
     def _analyze(self, recording, request):
-        from .lab_analysis import AnalysisConfig, analyze_samples
+        from .lab_analysis import AnalysisConfig, analyze_recording
         settings = request.get("analysis_config") or {}
         if not isinstance(settings, dict) or set(settings) - {x.name for x in fields(AnalysisConfig)}:
             raise ValueError("Unsupported analysis settings")
         if len(recording.times_s) == 0:
             metadata = recording.metadata
-            return {"schema": "contactmic.lab.analysis.v1", "config": settings, "axes": {},
+            file_hash = metadata.get("original_file_sha256")
+            provenance = {"recording_sha256": file_hash, "original_file": metadata.get("original_file"),
+                "selection": deepcopy(metadata.get("selection")), "recording_status": metadata.get("recording_status"),
+                "binding": "caller_declared_file_sha256" if file_hash else "unbound_in_memory_recording",
+                "source_identity": {key: deepcopy(metadata[key]) for key in (
+                    "source_kind", "signal_kind", "physical_profile", "timebase", "firmware_identity",
+                    "device_session_id", "prepared_status", "configuration", "fixture", "provenance") if key in metadata}}
+            return {"schema": "contactmic.lab.analysis.v1", "config": settings, "axes": {}, "provenance": provenance,
                 "source": {"kind": metadata["source_kind"], "signal_kind": metadata["signal_kind"],
                     "units": metadata["units"], "timebase": metadata["timebase"],
                     "basis": "evidence-only recording; no waveform observations",
@@ -135,9 +142,7 @@ class LabService:
                     "audio_rate_hz": metadata.get("output_rate_hz")},
                 "timing": {"sample_rows": 0, "analysis_rate_hz": None}, "cross_axis": {},
                 "limitations": ["No waveform samples are available. Original failed evidence is retained."]}
-        return analyze_samples(recording.times_s, recording.values, source_indices=recording.source_indices,
-            valid_mask=recording.valid_mask, axes=recording.axes, metadata=recording.metadata,
-            segment_ids=recording.segment_ids, config=AnalysisConfig(**settings))
+        return analyze_recording(recording, AnalysisConfig(**settings))
 
     def _annotation_path(self, source_hash):
         return self.workspace / "annotations" / (source_hash + ".json")
@@ -253,12 +258,16 @@ class LabService:
     def _derive(self, request, context):
         from .lab_listening import export_listening
         view = self._view(str(request.get("session_id", "")))
+        if _sha256(Path(view["path"]), context) != view["source_sha256"]:
+            raise ValueError("Raw session changed after analysis; reopen before listening export")
         context.progress("Deriving listening audio; preserving raw data and gap metadata")
         directory = self.workspace / "exports"
         directory.mkdir(exist_ok=True)
         path = directory / (Path(view["path"]).stem + "-listening-" + uuid.uuid4().hex[:12] + ".wav")
+        selection = dict(request.get("selection") or view.get("selection") or {})
+        selection["allow_incomplete"] = view["allow_incomplete"]
         result = export_listening(Path(view["path"]), path, config=request.get("dsp_config") or {},
-            selection=request.get("selection") or view.get("selection"), cancel_event=context.cancel_event)
+            selection=selection, cancel_event=context.cancel_event)
         ident = self._artifact(path)
         for sidecar in (path.with_suffix(".wav.json"), path.with_suffix(".wav.mask.jsonl")):
             if sidecar.exists():
