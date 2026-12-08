@@ -216,6 +216,70 @@ class ScientificAnalysisTests(unittest.TestCase):
         self.assertGreater(axis["spectrum"]["resource_skipped_windows"], 0)
         self.assertLessEqual(len(axis["envelope"]), 100)
 
+
+    def test_final_positive_fft_bin_is_reported_with_correct_endpoint_scaling(self):
+        # Independent direct DFT oracle at both one-sided endpoints. The odd
+        # final bin has a negative-frequency partner; even Nyquist does not.
+        for n, fs in ((64, 1024), (63, 1008)):
+            with self.subTest(n=n):
+                k, amplitude = n // 2, 3.25
+                values = [amplitude * math.cos(2 * math.pi * k * i / n) for i in range(n)]
+                direct = sum(value * cmath.exp(-2j * math.pi * k * i / n)
+                             for i, value in enumerate(values))
+                factor = 1 if n % 2 == 0 else 2
+                expected_amplitude = factor * abs(direct) / n
+                report = self.analyze(values, fs,
+                    config=AnalysisConfig(nperseg=n, window="rectangular", detrend="none"))
+                peak = report["axes"]["z"]["peaks"][0]
+                self.assertEqual(peak["bin"], k)
+                self.assertAlmostEqual(peak["frequency_hz"], fs * k / n)
+                self.assertAlmostEqual(peak["amplitude_peak"], expected_amplitude, places=10)
+                self.assertTrue(peak["spectral_edge"])
+                self.assertEqual(peak["nyquist_bin"], n % 2 == 0)
+
+    def test_huge_finite_timestamps_refused_before_numeric_overflow(self):
+        for times in ([1e308] * 8, [-1e308, 1e308] * 4):
+            with self.subTest(times=times), np.errstate(all="raise"):
+                with self.assertRaisesRegex(ValueError, "numerical time envelope"):
+                    analyze_samples(times, np.ones(8), config=AnalysisConfig(nperseg=8))
+        with np.errstate(all="raise"), self.assertRaisesRegex(ValueError, "numerical time envelope"):
+            irregular_spectrum([-1e308, 0, 1, 1e308], [1, 2, 3, 4], [1])
+
+    def test_ordinary_unix_epoch_retains_finite_spectra_and_display(self):
+        relative = np.arange(2048) / 1024
+        times = 1800000000.0 + relative
+        report = analyze_samples(times, np.sin(2 * np.pi * 64 * relative))
+        self.assertEqual(report["timing"]["analysis_rate_hz"], 1024)
+        self.assertEqual(report["axes"]["z"]["peaks"][0]["frequency_hz"], 64)
+        json.dumps(report, allow_nan=False)
+
+    def test_reset_offsets_do_not_manufacture_cross_axis_vibration_correlation(self):
+        values = np.column_stack((np.r_[np.ones(256) * 10, np.ones(256) * 100],
+                                  np.r_[np.ones(256) * 20, np.ones(256) * 500]))
+        ids = np.r_[np.zeros(256, dtype=int), np.ones(256, dtype=int)]
+        report = self.analyze(values, axes=("x", "y"), segment_ids=ids)
+        correlation = report["cross_axis"]["x:y"]
+        self.assertIsNone(correlation["pearson_zero_lag"])
+        self.assertEqual(correlation["continuous_segments"], 2)
+        self.assertEqual(correlation["mean_rule"], "separate mean per contiguous segment")
+
+    def test_cross_axis_signal_survives_different_reset_biases(self):
+        signal = np.sin(2 * np.pi * np.arange(512) / 32)
+        bias = np.r_[np.zeros(256), np.ones(256) * 1000]
+        values = np.column_stack((signal + bias, -2 * signal + 3 * bias))
+        ids = np.r_[np.zeros(256, dtype=int), np.ones(256, dtype=int)]
+        report = self.analyze(values, axes=("x", "y"), segment_ids=ids)
+        self.assertAlmostEqual(report["cross_axis"]["x:y"]["pearson_zero_lag"], -1, places=12)
+
+    def test_index_reset_forces_signature_abstention(self):
+        values = np.sin(2 * np.pi * np.arange(2048) / 16)
+        indices = np.r_[np.arange(1024), np.arange(1024)]
+        report = self.analyze(values, source_indices=indices)
+        self.assertEqual(report["timing"]["index_resets"], 1)
+        self.assertEqual(report["axes"]["z"]["signature"]["hints"], [])
+        self.assertTrue(any("Discontinuities" in reason
+                            for reason in report["axes"]["z"]["signature"]["reasons"]))
+
     def test_json_output_contains_no_nan_or_numpy_objects(self):
         json.dumps(analyze_samples(**fixture_data("gaps")), allow_nan=False)
         json.dumps(self.analyze(np.ones(512)), allow_nan=False)

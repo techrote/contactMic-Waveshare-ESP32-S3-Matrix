@@ -10,7 +10,8 @@ from dataclasses import asdict, dataclass
 import json
 import math
 
-ANALYSIS_VERSION = "cm010.analysis.1"
+ANALYSIS_VERSION = "cm010.analysis.2"
+MAX_ABS_TIMESTAMP_S = 1e12
 
 
 def _numpy():
@@ -81,6 +82,10 @@ def _prepare(times_s, values, source_indices, valid_mask, segment_ids, axes, con
         raise ValueError("valid_mask must contain one boolean per sample row")
     if not np.all(np.isfinite(t)) or not np.all(np.isfinite(x[valid])):
         raise ValueError("timestamps and valid samples must be finite")
+    # Refuse unrepresentable remote epochs before subtraction or midpoint sums.
+    # Ordinary Unix epochs and recording-relative seconds fit comfortably here.
+    if np.any(np.abs(t) > MAX_ABS_TIMESTAMP_S):
+        raise ValueError("timestamps exceed the numerical time envelope; supply epoch-relative seconds")
     if np.any(np.abs(x[valid]) > 1e100):
         raise ValueError("sample magnitudes exceed the numerical analysis envelope")
     indices = None
@@ -302,7 +307,10 @@ def _peaks(spectrum, config):
     if len(p) < 3 or not np.any(p[1:] > 0):
         return []
     floor = max(float(np.median(p[1:])), float(np.max(p)) * 1e-15, np.finfo(float).tiny)
-    candidates = [i for i in range(1, len(p) - 1) if p[i] > p[i - 1] and p[i] >= p[i + 1]
+    # The final one-sided bin is observable too. Even N has a Nyquist bin;
+    # odd N ends below Nyquist. Neither requires a nonexistent right neighbour.
+    candidates = [i for i in range(1, len(p)) if p[i] > p[i - 1]
+                  and (i == len(p) - 1 or p[i] >= p[i + 1])
                   and 10 * math.log10(max(float(p[i]), floor) / floor) >= config.peak_prominence_db]
     candidates.sort(key=lambda i: (-p[i], i))
     output = []
@@ -312,7 +320,9 @@ def _peaks(spectrum, config):
         output.append({"bin": i, "frequency_hz": f[i], "psd": float(p[i]),
                        "amplitude_peak": spectrum["amplitude_peak"][i],
                        "above_median_db": 10 * math.log10(float(p[i]) / floor),
-                       "frequency_resolution_hz": spectrum["bin_spacing_hz"]})
+                       "frequency_resolution_hz": spectrum["bin_spacing_hz"],
+                       "spectral_edge": i == len(p) - 1,
+                       "nyquist_bin": i == len(p) - 1 and spectrum["window_samples"] % 2 == 0})
         if len(output) >= config.max_peaks:
             break
     return output
@@ -374,7 +384,7 @@ def _signature(stats, spectrum, peaks, events, timing):
         result["reasons"].append("Rail values make unclipped signal shape uncertain.")
         return result
     if (timing["invalid_rows"] or timing["time_hole_events"] or timing["clock_resets"]
-            or timing["generation_boundaries"] or timing["index_gap_events"]):
+            or timing["generation_boundaries"] or timing["index_gap_events"] or timing["index_resets"]):
         result["reasons"].append("Discontinuities prevent a recording-wide signature inference.")
         return result
     if not stats["ac_rms"]:
@@ -442,14 +452,25 @@ def analyze_samples(times_s, values, *, source_indices=None, valid_mask=None,
                                 "signature": _signature(stats, spectrum, peaks, events, timing)}
     for i, axis in enumerate(axes):
         for j in range(i + 1, len(axes)):
-            a, b, correlation = x[valid, i], x[valid, j], None
-            if len(a) > 1:
+            numerator = energy_a = energy_b = 0.0
+            paired_samples = 0
+            for start, end in runs:
+                if end - start < 2:
+                    continue
+                # Reset/gap offsets are not evidence of correlated vibration.
+                # Demean each contiguous segment before combining covariance.
+                a, b = x[start:end, i], x[start:end, j]
                 aa, bb = a - np.mean(a), b - np.mean(b)
-                denominator = float(np.linalg.norm(aa) * np.linalg.norm(bb))
-                if denominator:
-                    correlation = float(np.clip(np.dot(aa, bb) / denominator, -1, 1))
-            result["cross_axis"][f"{axis}:{axes[j]}"] = {"pearson_zero_lag": correlation, "paired_samples": len(a),
-                "basis": "simultaneously recorded valid rows only; no sequential-axis equivalence"}
+                numerator += float(np.dot(aa, bb))
+                energy_a += float(np.dot(aa, aa))
+                energy_b += float(np.dot(bb, bb))
+                paired_samples += end - start
+            denominator = math.sqrt(energy_a) * math.sqrt(energy_b)
+            correlation = float(np.clip(numerator / denominator, -1, 1)) if denominator else None
+            result["cross_axis"][f"{axis}:{axes[j]}"] = {
+                "pearson_zero_lag": correlation, "paired_samples": paired_samples,
+                "continuous_segments": len(runs), "mean_rule": "separate mean per contiguous segment",
+                "basis": "segment-demeaned simultaneous valid rows; no sequential-axis or reset-offset equivalence"}
     return result
 
 
@@ -532,6 +553,8 @@ def irregular_spectrum(times_s, values, frequencies_hz, *, valid_mask=None, max_
     if (not np.all(np.isfinite(t)) or not np.all(np.isfinite(y)) or not np.all(np.isfinite(frequencies))
             or np.any(frequencies <= 0) or np.any(np.abs(y) > 1e100)):
         raise ValueError("finite bounded samples/times and positive finite frequencies required")
+    if np.any(np.abs(t) > MAX_ABS_TIMESTAMP_S):
+        raise ValueError("timestamps exceed the numerical time envelope; supply epoch-relative seconds")
     if np.any(np.diff(t) <= 0):
         raise ValueError("select one clock generation for irregular spectrum")
     t = t - t[0]

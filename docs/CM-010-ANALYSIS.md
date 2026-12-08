@@ -31,7 +31,7 @@ with open("synthetic-gaps-analysis.json", "x", encoding="utf-8") as output:
 Real recordings use the same `Recording` adapter after strict capture/import
 validation. The original attachment bytes and immutable `.cmlab` session remain
 the authority. Analysis reports are derived products, identified by
-`cm010.analysis.1`, their complete configuration and the export's source hashes.
+`cm010.analysis.2`, their complete configuration and the export's source hashes.
 An analysis report does not replace the raw recording or the physical evidence
 runner. Keep failed physical attempts and use distinct output names.
 
@@ -160,6 +160,10 @@ unweighted RMS. Coherent-gain peak amplitude is exact for a bin-centred tone;
 the stored multi-window quantity is the RMS across window peak amplitudes. It
 is not a broadband-noise amplitude or an off-bin correction.
 
+The final positive FFT bin is included in peak picking and marked `spectral_edge`.
+Even-length Nyquist bins are distinguished from odd-length final bins; their
+one-sided scaling remains different. Endpoint peaks retain sampling/alias ambiguity.
+
 The spectrogram contains admitted window centres, PSD columns, frequencies and
 segment IDs. Display column thinning is reported separately from the PSD
 estimator. By default the PSD uses all available windows; if the explicit work
@@ -202,9 +206,13 @@ their average and normalized pairwise correlations are returned. No resampling
 is used to make events seem more alike. Zero-variation pairs have null
 correlation, not fabricated perfect agreement.
 
-Cross-axis correlation likewise uses only simultaneous valid rows. Sequential
-single-axis captures require controlled repeated experiments and remain distinct
-recordings. The synthetic three-axis fixture is labelled as such.
+Cross-axis correlation uses only simultaneous valid rows, subtracting a separate
+mean within every contiguous segment before pooling covariance and energies.
+This prevents reset/gap-dependent static offsets from manufacturing vibration
+correlation. Constant segments contribute no variation; a zero-variation pair
+returns null. `mean_rule`, `continuous_segments` and contributing paired sample
+count make the statistic explicit. Sequential single-axis captures require
+controlled repeated experiments and remain distinct recordings. The synthetic three-axis fixture is labelled as such.
 
 Signature output always retains `label="unknown"` and
 `diagnostic_claim=false`. It can show interpretable *shape hints*: narrowband /
@@ -271,7 +279,11 @@ Default limits are two million loaded rows, twenty thousand contiguous segments,
 twenty thousand spectral windows, 1600 waveform/envelope display bins, 240
 spectrogram columns (also capped at 262144 frequency/column cells), 1000 transient
 markers, and 128 repeated-event markers. Skipped display/analysis work is counted;
-overlarge selections and excessive fragmentation fail explicitly. Long files can
+overlarge selections and excessive fragmentation fail explicitly. Timestamps
+outside +/-1e12 seconds fail before interval or midpoint arithmetic; this numerical
+input envelope admits ordinary Unix epochs and recording-relative time. Foreign
+epochs must be explicitly rebased with original provenance preserved, rather than
+silently repaired. Long files can
 be streamed or selected through the recording API. Array analysis is bounded by
 the chosen selection, not an unlimited streaming FFT. No test claims constant
 physical capture latency from these host limits.
@@ -279,3 +291,15 @@ physical capture latency from these host limits.
 No private raw physical recordings were supplied to this mission. Committed
 CM-009 reports are historical reported observations, not replayable physical
 waveforms. They remain unmodified, and all hardware gates stay HOLD.
+
+## Subsequent adversarial correction — Python execution pending
+
+The `cm010.analysis.2` follow-up includes final-bin/Nyquist peak detection,
+explicit finite-timestamp overflow refusal, segment-demeaned cross-axis
+correlation and index-reset signature abstention. Six additional regressions
+exercise direct-DFT endpoint amplitude, large finite timestamps, ordinary Unix
+epochs, false reset-offset correlation, opposite signals across reset biases,
+and signature abstention. The executor was offline when these changes were
+published; their Python execution awaits the parent candidate's installed
+NumPy-enabled hosted CI. The earlier 32-test and 21-reference results apply to
+the exact source hashes in the earlier receipt, not automatically to this revision.
