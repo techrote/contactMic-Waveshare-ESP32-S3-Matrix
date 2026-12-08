@@ -49,6 +49,7 @@
 </section>
 <section class="section">
 <details id="listening-controls"><summary>Derived listening audio</summary>
+<p class="hint">Uses recorded native values. Changing analysis display units does not change the listening input scale.</p>
 <p class="muted">Optional filtered/resampled listening copy. Original measurements remain unchanged. Invalid output becomes counted silence.</p>
 <label for="combine">Axis processing</label><select id="combine"><option value="selected">Selected axis</option><option value="mean">Mean of available axes</option><option value="magnitude">Vector magnitude (nonlinear)</option></select>
 <div class="field-row"><div><label for="highpass">High-pass Hz</label><input id="highpass" type="number" value="20" min="0" step="1"></div><div><label for="lowpass">Low-pass Hz</label><input id="lowpass" type="number" placeholder="Auto" min="0" step="1"></div></div>

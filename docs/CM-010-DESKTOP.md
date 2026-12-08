@@ -94,6 +94,10 @@ module's numerical rejection guard; a small cutoff alone is insufficient. Change
 FIR length/cutoff if the requested filter is refused. These digital calculations
 do not measure the sensor's mechanical/contact frequency response.
 
+Listening processing consumes recorded native units. Changing analysis display units
+does not recalibrate or rescale the listening input; the full-scale control names
+the recorded input units explicitly.
+
 The WAV is explicitly derived mono PCM16. Its output frame count is unrelated to
 the number of acquired physical samples. Counts or PCM16 inputs default to a
 32768-input-unit full scale. Calibrated/relative input units require an explicit
@@ -235,11 +239,15 @@ The default browser is Chromium; --browser and --browser-executable allow an
 explicit supported local engine. --application points at portable ContactMicLab.exe
 for package qualification.
 
-Pin the browser automation version in the CI environment and retain its browser
-version in the receipt. Install its matching runtime before executing:
+The browser test requires a normal installed host wheel; editable installs and
+source-path injection are refused. It launches isolated Python (-I), or the
+explicit frozen executable. Receipts record installed module/asset hashes as well
+as source and executable identities. Pin the automation version and install its
+matching browser runtime before executing:
 
+    python -m pip install "./host[lab]" "playwright==1.56.0"
     python -m playwright install chromium
-    python tools/cm010_browser_smoke.py --output ./browser-attempt-001
+    python -I tools/cm010_browser_smoke.py --output ./browser-attempt-001
 
 Browser automation is optional development tooling and is not installed by the
 normal desktop launcher. All browser fixtures are explicitly synthetic. This
@@ -253,11 +261,15 @@ physical fixture/lifecycle/native-recording requirements of #15 and #17.
 ### Retained local observations
 
 The [local observation ledger](../evidence/cm010/desktop-local-observations.json)
-records 8 application/lifecycle tests, 2 simulated USB hook tests and 11 listening
-tests, including the 600-second synthetic file case. It retains all six local
+records 10 application/lifecycle tests, 2 simulated USB hook tests and 11 listening
+tests, including the 600-second synthetic file case. It retains all local
 browser attempt outcomes. Attempts 005 and 006 completed the full workflow with
 Playwright 1.56.0 and Chromium 141.0.7390.37; attempt 006 also decoded the exported
 PCM in the actual browser and checked its duration without starting playback.
+Those two runs used source-tree imports. Later installed-only attempts 007/008
+confirmed an installed package and isolated launch but failed when shared storage
+filled during execution; their receipts retain the failures. Exact-head CI owns
+the final installed/portable browser gate.
 
 The [attempt 006 receipt](../evidence/cm010/desktop-browser-local-006.json),
 [source-file snapshot](../evidence/cm010/desktop-browser-local-006-source.json)

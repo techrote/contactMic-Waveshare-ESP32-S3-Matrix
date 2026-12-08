@@ -22,7 +22,6 @@ import traceback
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "host" / "src"))
 
 
 def sha256(path):
@@ -30,9 +29,14 @@ def sha256(path):
 
 
 def source_identity(application):
+    import contactmic
+    installed = Path(contactmic.__file__).resolve().parent
+    if installed.is_relative_to((ROOT / "host" / "src").resolve()):
+        raise RuntimeError("Browser qualification requires a normal installed package, not source-path or editable imports")
     identity = {"playwright_version": importlib.metadata.version("playwright"),
                 "python": sys.version, "application_executable": str(application.resolve()) if application else None,
-                "application_sha256": sha256(application) if application else None}
+                "application_sha256": sha256(application) if application else None,
+                "installed_package": {"path": str(installed), "version": importlib.metadata.version("contactmic-host")}}
     for key, command in (("source_commit", ["git", "rev-parse", "HEAD"]),
                          ("source_tree", ["git", "rev-parse", "HEAD^{tree}"]),
                          ("tracked_changes", ["git", "status", "--porcelain", "--untracked-files=no"])):
@@ -45,16 +49,18 @@ def source_identity(application):
     paths += [Path(__file__).resolve()]
     identity["source_files_sha256"] = {path.relative_to(ROOT).as_posix(): sha256(path)
                                        for path in sorted(paths) if path.is_file()}
+    installed_paths = list(installed.glob("lab*.py")) + list((installed / "lab_assets").glob("*"))
+    identity["installed_files_sha256"] = {path.relative_to(installed).as_posix(): sha256(path)
+                                          for path in sorted(installed_paths) if path.is_file()}
     return identity
 
 
 def start_app(workspace, *, executable=None, recording=None):
-    command = [str(executable)] if executable else [sys.executable, "-m", "contactmic.lab_app"]
+    command = [str(executable.resolve())] if executable else [sys.executable, "-I", "-m", "contactmic.lab_app"]
     command += ["--no-browser", "--workspace", str(workspace)]
     if recording:
         command += ["--open", str(recording)]
     environment = os.environ.copy()
-    environment["PYTHONPATH"] = str(ROOT / "host" / "src") + os.pathsep + environment.get("PYTHONPATH", "")
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, bufsize=1, env=environment, cwd=ROOT)
     lines = queue.Queue()
@@ -122,11 +128,6 @@ def perform(page, button, action, receipt):
 
 
 def browser_checks(args):
-    from playwright.sync_api import sync_playwright, expect
-    from contactmic.lab_export import verify_export
-    from contactmic.lab_listening import verify_listening
-    from contactmic.lab_session import inspect_recording
-
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     workspace, download_directory = output / "workspace", output / "downloads"
@@ -138,6 +139,10 @@ def browser_checks(args):
     process = page = None
     started = time.monotonic()
     try:
+        from playwright.sync_api import sync_playwright, expect
+        from contactmic.lab_export import verify_export
+        from contactmic.lab_listening import verify_listening
+        from contactmic.lab_session import inspect_recording
         receipt["source_identity"] = source_identity(args.application)
         process, launch = start_app(workspace, executable=args.application)
         receipt["checks"]["launch_opens_no_hardware"] = launch["hardware_opened"] is False

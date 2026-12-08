@@ -8,8 +8,9 @@
     "commit": "399a6d1553f7effb796c2f10a93970531914d1c7",
     "base": "d650b35d66111062be2fd95f9ad63ea2d85af610",
     "later_changes_not_covered": [
-      "lab_app analyze_recording provenance adapter",
-      "600-second synthetic file streaming test"
+      "final integration common-module changes",
+      "post-read source-identity guards added after10-test local application run",
+      "installed-only final browser workflow"
     ]
   },
   "unit_runs": [
@@ -41,6 +42,13 @@
       "elapsed_s": 3.731,
       "source_snapshot": "desktop-browser-local-006-source.json",
       "notes": "Includes 600-second explicitly synthetic source, 76,800 input rows, 28,799,626 output frames, 57,599,296-byte WAV; blocks <=32,768. Represented duration is not a physical sustained capture."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_app.py -v",
+      "result": "passed",
+      "tests": 10,
+      "elapsed_s": 4.74,
+      "notes": "Adds replacement-of-source event/listening/report refusal and load-snapshot identity mismatch tests. Additional post-read consistency guards were added after this run and await final CI."
     }
   ],
   "browser_runtime": {
@@ -193,10 +201,35 @@
         "restart_reopens_same_bytes_and_markers": true,
         "selected_rows": 1536
       }
+    },
+    {
+      "attempt": 7,
+      "receipt": "desktop-browser-local-007.json",
+      "status": "failed",
+      "elapsed_s": 23.134738344000652,
+      "completed_actions": 0,
+      "qualification": "installed wheel / isolated Python launch",
+      "reason": "Shared /tmp reached100% full during first fixture; browser target closed",
+      "observed_checks": {
+        "launch_opens_no_hardware": true,
+        "no_automatic_fixture": true
+      }
+    },
+    {
+      "attempt": 8,
+      "receipt": "desktop-browser-local-008.json",
+      "status": "failed",
+      "elapsed_s": 0.717555479001021,
+      "completed_actions": 0,
+      "qualification": "installed wheel / isolated Python launch",
+      "reason": "Own workspace TMPDIR used; shared /workspace exhausted to36KB, browser shared-memory warning0available, SIGTRAP",
+      "observed_checks": {
+        "launch_opens_no_hardware": true
+      }
     }
   ],
-  "browser_disposition": "Two complete GUI workflows passed locally. Attempt006 also verifies actual browser PCM metadata decoding/duration without playback. Integration exact-head CI remains separate.",
-  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint.",
+  "browser_disposition": "Source-tree GUI workflows005/006 passed. Installed-wheel workflows007/008 confirmed installed package and offline launch but were interrupted by shared storage exhaustion. Final installed-only source/Windows CI remains a separate pending gate.",
+  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint. Failed installed-only attempt007/008 complete JSON receipts are retained as well; their source_identity fields record installed package and module hashes.",
   "outstanding": [
     "final source Ubuntu/Windows CI",
     "Windows portable executable package checks",

@@ -169,6 +169,39 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(bad.read_bytes(), b"not a native recording")
 
 
+    def test_replaced_source_cannot_receive_results_bound_to_old_view(self):
+        from contactmic.lab_fixtures import make_fixture
+        from contactmic.lab_session import save_recording
+        self.app.dispatch("demo", {"fixture": "tones", "duration_s": 1, "rate_hz": 1024})
+        self.assertTrue(self.app.jobs.wait(20))
+        view = self.app.snapshot()["sessions"][0]
+        replacement = self.app.workspace / "replacement.cmlab"
+        save_recording(replacement, make_fixture("impulses", duration_s=1))
+        replacement.replace(view["path"])
+        self.assertNotEqual(hashlib.sha256(Path(view["path"]).read_bytes()).hexdigest(), view["source_sha256"])
+        for action in ("events", "derive", "export"):
+            self.app.dispatch(action, {"session_id": view["id"]})
+            self.assertTrue(self.app.jobs.wait(10))
+            job = self.app.jobs.snapshot()["current"]
+            self.assertEqual(job["status"], "failed", job)
+            self.assertIn("Raw session changed", job["error"])
+        self.assertIsNone(self.app.snapshot()["sessions"][0]["event_comparison"])
+
+    def test_open_rejects_different_validated_snapshot_identity(self):
+        from contactmic.lab_fixtures import make_fixture
+        from contactmic.lab_session import save_recording
+        recording = make_fixture("tones", duration_s=1)
+        path = self.app.workspace / "identity.cmlab"
+        save_recording(path, recording)
+        recording.metadata["original_file_sha256"] = "0" * 64
+        with patch.object(self.app, "_recording", return_value=recording):
+            self.app.dispatch("open", {"path": str(path)})
+            self.assertTrue(self.app.jobs.wait(10))
+        self.assertEqual(self.app.jobs.snapshot()["current"]["status"], "failed")
+        self.assertIn("changed while opening", self.app.jobs.snapshot()["current"]["error"])
+        self.assertEqual(self.app.snapshot()["sessions"], [])
+
+
 class ActualLaunchTests(unittest.TestCase):
     def test_launch_serve_and_reopen_in_new_process(self):
         from contactmic.lab_fixtures import make_fixture

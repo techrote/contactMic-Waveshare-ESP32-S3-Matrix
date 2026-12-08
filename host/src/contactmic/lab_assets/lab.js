@@ -198,6 +198,7 @@
     $("axis").replaceChildren(...axes.map(a=>{const o=el("option",a.toUpperCase());o.value=a;return o;}));$("axis").value=currentAxis;
     const cfg=view.analysis.config||{};for(const[id,key]of[["window-length","nperseg"],["window","window"],["overlap","overlap"],["detrend","detrend"],["units","unit_mode"]])if(cfg[key]!==undefined)$(id).value=String(cfg[key]);
     $("start").value=view.selection.start_s??"";$("end").value=view.selection.end_s??"";$("open-path").value=view.path;
+    document.querySelector('label[for="full-scale"]').textContent=`PCM full scale (${view.metadata.units} recorded)`;
   }
   function render(){
     drawFunctions=[];$("empty").hidden=state.sessions.length>0;$("tools-panel").hidden=state.sessions.length===0;

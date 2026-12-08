@@ -154,6 +154,9 @@ class LabService:
         source_hash = _sha256(path, context)
         inspection = inspect_recording(path)
         recording = self._recording(path, request)
+        loaded_hash = recording.metadata.get("original_file_sha256")
+        if loaded_hash is not None and loaded_hash != source_hash:
+            raise ValueError("Raw session changed while opening; retry from its current identity")
         context.check_cancelled()
         context.progress("Analyzing valid contiguous source segments")
         analysis = self._analyze(recording, request)
@@ -268,6 +271,8 @@ class LabService:
         selection["allow_incomplete"] = view["allow_incomplete"]
         result = export_listening(Path(view["path"]), path, config=request.get("dsp_config") or {},
             selection=selection, cancel_event=context.cancel_event)
+        if result["source_sha256"] != view["source_sha256"]:
+            raise ValueError("Raw session changed before listening export; retained files have their own source receipt")
         ident = self._artifact(path)
         for sidecar in (path.with_suffix(".wav.json"), path.with_suffix(".wav.mask.jsonl")):
             if sidecar.exists():
@@ -292,7 +297,12 @@ class LabService:
     def _events(self, request, context):
         from .lab_analysis import compare_events
         view = self._view(str(request.get("session_id", "")))
+        if _sha256(Path(view["path"]), context) != view["source_sha256"]:
+            raise ValueError("Raw session changed after analysis; reopen before comparing events")
         recording = self._recording(Path(view["path"]), view)
+        loaded_hash = recording.metadata.get("original_file_sha256")
+        if loaded_hash is not None and loaded_hash != view["source_sha256"]:
+            raise ValueError("Raw session changed while loading events; reopen before comparing")
         axis = str(request.get("axis", recording.axes[0]))
         if axis not in recording.axes:
             raise ValueError("Axis is not present in this recording")
