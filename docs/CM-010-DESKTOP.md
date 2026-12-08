@@ -268,7 +268,9 @@ Playwright 1.56.0 and Chromium 141.0.7390.37; attempt 006 also decoded the expor
 PCM in the actual browser and checked its duration without starting playback.
 Those two runs used source-tree imports. Later installed-only attempts 007/008
 confirmed an installed package and isolated launch but failed when shared storage
-filled during execution; their receipts retain the failures. Exact-head CI owns
+filled during execution; attempt009 used /dev/shm and completed a persisted fixture
+before its browser driver connection closed for an undetermined reason. All receipts
+retain the failures. Exact-head CI owns
 the final installed/portable browser gate.
 
 The [attempt 006 receipt](../evidence/cm010/desktop-browser-local-006.json),

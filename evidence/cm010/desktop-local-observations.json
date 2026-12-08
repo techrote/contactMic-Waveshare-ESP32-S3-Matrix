@@ -226,10 +226,29 @@
       "observed_checks": {
         "launch_opens_no_hardware": true
       }
+    },
+    {
+      "attempt": 9,
+      "receipt": "desktop-browser-local-009.json",
+      "status": "failed",
+      "elapsed_s": 6.16882754299877,
+      "completed_actions": 1,
+      "qualification": "installed wheel / isolated Python launch; profiles and output in /dev/shm",
+      "reason": "Driver connection closed while reading waveform bounding box after completed fixture. Exact cause not established.",
+      "observed_checks": {
+        "fixture_persisted": {
+          "path": "/dev/shm/cm010-browser-c-09/workspace/recordings/synthetic-tones-e606a93297db.cmlab",
+          "rows": 2048,
+          "sha256": "50eb0e73302c28de81e04231120a190b3484c4c5ab0e0728c96777ac2ada3e95",
+          "source_kind": "synthetic"
+        },
+        "launch_opens_no_hardware": true,
+        "no_automatic_fixture": true
+      }
     }
   ],
-  "browser_disposition": "Source-tree GUI workflows005/006 passed. Installed-wheel workflows007/008 confirmed installed package and offline launch but were interrupted by shared storage exhaustion. Final installed-only source/Windows CI remains a separate pending gate.",
-  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint. Failed installed-only attempt007/008 complete JSON receipts are retained as well; their source_identity fields record installed package and module hashes.",
+  "browser_disposition": "Source-tree workflows005/006 passed. Installed-only workflows007..009 reached installed package/offline launch;009 completed a persisted fixture, then the browser driver connection closed. They are retained failures. Final exact-head installed/portable browser CI remains separate.",
+  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint. Failed installed-only attempt007/008 complete JSON receipts are retained as well; their source_identity fields record installed package and module hashes. Attempt009 complete JSON receipt is retained; its temporary /dev/shm original may disappear on host reset.",
   "outstanding": [
     "final source Ubuntu/Windows CI",
     "Windows portable executable package checks",
