@@ -310,7 +310,7 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
                    segment_ids=None, axes=("z",), metadata=None, config=None):
     """Validate timing and prepare derived runs without crossing unknown gaps.
 
-    USB PCM uses its output clock, not the sensor's rate. Clock resets need
+    Derived PCM uses its output clock, not the sensor's rate. Clock resets need
     separate segment IDs. Explicit short-gap listening interpolation never
     recovers measurement and never changes the raw gap count.
     """
@@ -354,7 +354,7 @@ def prepare_signal(times_s, values, *, source_indices=None, valid_mask=None,
     boundaries = np.r_[0, np.flatnonzero(np.diff(segments) != 0) + 1, len(times)]
     if len(boundaries) - 1 > 4096:
         raise ValueError("too many clock epochs in one selection (maximum 4096)")
-    declared = (metadata.get("output_rate_hz") if metadata.get("timebase") == "usb_output"
+    declared = (metadata.get("output_rate_hz") if metadata.get("timebase") in ("usb_output", "audio_output")
                 or metadata.get("signal_kind") == "derived_audio"
                 else metadata.get("measured_rate_hz") or metadata.get("nominal_rate_hz"))
     if declared is not None:
