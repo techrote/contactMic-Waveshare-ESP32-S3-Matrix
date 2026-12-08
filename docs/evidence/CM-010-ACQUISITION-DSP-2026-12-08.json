@@ -1,0 +1,172 @@
+{
+  "schema": "contactmic.cm010.acquisition-dsp-qualification.v1",
+  "recorded_utc": "2026-12-08T23:34:20Z",
+  "source": {
+    "git_commit": "60d781711c5b036b50034df71439228b2dbb815e",
+    "git_tree": "4f5e74fdaf2973d1bc60fa4d4be9f606d0f9fe8d",
+    "worktree_clean_at_verification": true,
+    "changed_git_blobs": [
+      {
+        "path": "host/src/contactmic/lab_dsp.py",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "92f9d7189245bbb5b26237820a8720960f71666c"
+      },
+      {
+        "path": "host/tests/test_lab_dsp.py",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "4afe4c30cd7945f4edf302f8f180ee7c5b86f21c"
+      }
+    ]
+  },
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "installation": "non-editable local wheel, isolated interpreter (-I); venv includes supplied system NumPy",
+    "installed_source_verifier": "PASS",
+    "installed_package_source_sha256": {
+      "__init__.py": "bc6d1527c379e544460a6145ceed096b9b76789db4fcced6975f352ebe8d24d0",
+      "__main__.py": "2e8cf8857e762ba60ce3188d4c2172c24870f2c19be57294b205b8e33f8d4603",
+      "audio.py": "728ccbdca873a1216505f4c4f18de8bff0e491b168d5dd92f3b38225601a14c2",
+      "cli.py": "e4b8c9f46f7a37293fd76a6b70b9408a95b9c1e66ca26122336b28d6a5965f26",
+      "dsp.py": "5badf5a368fbe4afcf909a07cd6a36f84de50920ee89e88820cb19bc63fb3a8c",
+      "lab_analysis.py": "016984ecb1e0325605af2b3a58364741f33711c7fdcab885a958ef6f9f55677d",
+      "lab_dsp.py": "1a4460af8855335b6b460b8afb7825caf0182121a26bbe523e3214cad09ae3c1",
+      "lab_fixtures.py": "3e7d01bb36920cb5cf0fa55d5fac67e630c486df895553ff193db8f63bf5fc8b",
+      "lab_session.py": "1984a92bfe521780cc7e7a560e04a2526e9502b42b2b81e85da0ddabc1847ae3",
+      "protocol.py": "47f558182695b010f63c292846747f46717b117bfe60edc226be5f15fe9f4b80",
+      "receiver.py": "3e9ddbfc775eea87dc85c97854f2e168a6c45c49d9bec944e2cc0781dcea9fff",
+      "stream.py": "046a9765211803cc52f8963a8ab0f419d19a9e039759ec689275a8c88ab2db54",
+      "timing_model.py": "307bb7ab0d6b54b3c694e7ce85e03b1eeedf1ae6f674ed52236423beb8983b2c",
+      "usb_acquisition_audit.py": "b73e456039c4803163b8d2ba0ed830879d7860e3ad22ffb8050e86df0b8ac648",
+      "usb_qualification.py": "1023826eec2ee3de37a4220f4a382ef4ee4fd19b4229d47a4eed5059409966c7"
+    }
+  },
+  "tests": [
+    {
+      "command": "python -I -m unittest discover -s host/tests -p test_lab_dsp.py -v",
+      "tests": 22,
+      "result": "PASS",
+      "unittest_duration_s": 1.227
+    },
+    {
+      "command": "python -I -m unittest discover -s host/tests -p test_timing_model.py -v",
+      "tests": 8,
+      "result": "PASS",
+      "unittest_duration_s": 0.038
+    }
+  ],
+  "numeric_observations": {
+    "filters": {
+      "129": {
+        "required": true,
+        "stopband_from_hz": 125,
+        "stopband_to_hz": 1000,
+        "sampled_stopband_amplitude": 0.038135737874887915,
+        "continuous_stopband_amplitude_upper_bound": 0.038653648662075546,
+        "attenuation_reference": "unit-DC-gain FIR only; excludes irregular gridding, high-pass and listening gain",
+        "sampled_peak_rejection_db": 28.373356923676603,
+        "conservative_rejection_db": 28.25619010269293,
+        "grid_points": 32769,
+        "method": "FFT plus exact band edge and centered-FIR derivative bound",
+        "scope": "uniform digital processing grid only; existing sensor aliases remain"
+      },
+      "257": {
+        "required": true,
+        "stopband_from_hz": 125,
+        "stopband_to_hz": 1000,
+        "sampled_stopband_amplitude": 0.00017184336039099214,
+        "continuous_stopband_amplitude_upper_bound": 0.0012077009961516387,
+        "attenuation_reference": "unit-DC-gain FIR only; excludes irregular gridding, high-pass and listening gain",
+        "sampled_peak_rejection_db": 75.29734486567739,
+        "conservative_rejection_db": 58.36081150957904,
+        "grid_points": 32769,
+        "method": "FFT plus exact band edge and centered-FIR derivative bound",
+        "scope": "uniform digital processing grid only; existing sensor aliases remain"
+      }
+    },
+    "budget": [
+      {
+        "name": "optimistic_sparse_lock",
+        "read_bytes": [
+          1,
+          2,
+          1
+        ],
+        "scl_periods": 117,
+        "wire_only_us": 292.5,
+        "wire_only_max_transactions_hz": 3418.803418803419,
+        "wire_only_unserved_fraction": 0.04234849628208204,
+        "assumed_extra_us": 0,
+        "lock_delay_us_if_not_already_locked": 2,
+        "service_us_with_assumptions": 294.5,
+        "capacity_hz_with_assumptions": 3395.585738539898,
+        "unserved_fraction_floor_with_assumptions": 0.04885207185911378,
+        "fits_source_period_with_assumptions": false,
+        "sequence_authority": "hypothetical lower bound; sparse sequence NOT established by vendor",
+        "incoming_data_discarded_in_locked_or_fifo_read_state": true,
+        "finite_window": {
+          "external_source_intervals": 2141992,
+          "generous_max_completions": 2037352,
+          "minimum_unserved_intervals": 104640,
+          "meets_medium_loss_necessary_condition": false
+        }
+      },
+      {
+        "name": "fifo_128_6dof_records",
+        "read_bytes": [
+          1536
+        ],
+        "scl_periods": 13851,
+        "wire_only_us": 34627.5,
+        "wire_only_max_transactions_hz": 28.87878131542849,
+        "assumed_extra_us": 0,
+        "lock_delay_us_if_not_already_locked": 0,
+        "service_us_with_assumptions": 34627.5,
+        "sequence_authority": "QST Rev A 8.7-8.9; read-mode entry/exit excluded",
+        "incoming_data_discarded_in_locked_or_fifo_read_state": true,
+        "minimum_updates_discarded_during_one_wire_only_drain": 123,
+        "record_bytes": 12,
+        "records_per_drain": 128,
+        "max_batch_drains_hz_with_assumptions": 28.87878131542849,
+        "full_batch_best_phase_read_mode_loss_fraction": 0.4900398406374502
+      }
+    ],
+    "default_response": {
+      "fir_lookahead_s": 0.07145225593751502,
+      "linear_interpolation_lookahead_s": 0.0011164414990236721,
+      "highpass_approximate_5_time_constants_s": 0.039788735772973836,
+      "digital_baseband_minus_1db_interval_hz": [
+        41.98607812499999,
+        160.94663281249998
+      ]
+    }
+  },
+  "prior_attempts": [
+    {
+      "source_commit": "a0cdb9662987b40aa7bb0c39ff3e064b48b84506",
+      "result": "16 DSP and 7 timing tests passed before later corrections; not proof of revised source."
+    },
+    {
+      "result": "Earlier alias-fixture comparisons exceeded 2e-12 twice (approximately 2.36e-12 then 2.17e-12); explicit oracle tolerance became 4e-12. No algorithm or physical threshold changed."
+    },
+    {
+      "result": "Subsequent source review found FIFO batch/sample formula error and insufficient anti-alias sufficiency check. Corrected and independently tested by the current source."
+    },
+    {
+      "source_commit": "5f33badf695131f0cbdc7184b4e7b13d4c61ee6d",
+      "result": "21 DSP tests passed in 22.555 s and 8 timing tests passed in 0.039 s, with non-editable installed source verification."
+    }
+  ],
+  "evidence_retention": "Counts, durations, hashes and numerical observations are copied from actual completed tool results. Complete latest local test logs and a fuller receipt were written in the workspace, but the executor disconnected before their upload; they are not claimed as retained by this Git receipt.",
+  "disposition": {
+    "software": "Scoped installed DSP/timing tests PASS; integrated Ubuntu/Windows CI evaluated separately at its own exact head",
+    "physical": "HOLD; no hardware operation, new physical capture, firmware timing acceptance or bandwidth claim",
+    "medium": "No supported correction established at <=400 kHz under unchanged 6DOF source policy",
+    "firmware_changes": false,
+    "source_data": "Explicit synthetic fixtures and published historical metadata/arithmetic only; no private raw recordings",
+    "long_fixture": "600 seconds of synthetic source; >28,799,000 derived outputs consumed in blocks <=32768. This tests bounded block output, not hardware timing or absolute process memory.",
+    "physical_samples_recovered": 0
+  }
+}

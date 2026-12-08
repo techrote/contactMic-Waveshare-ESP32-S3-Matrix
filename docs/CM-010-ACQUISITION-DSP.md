@@ -245,3 +245,15 @@ this documentation checkpoint those revisions require normal exact-head
 Ubuntu/Windows CI; the earlier 23-test pass must not be applied to them
 by inference. The parent evidence receipt records the actual later
 outcome and exact source identity. No new physical evidence is claimed.
+
+The executor subsequently returned. Installed, isolated verification of
+`60d781711c5b036b50034df71439228b2dbb815e` passed **22 DSP tests and eight
+timing tests** under Python 3.12.16 / NumPy 2.3.5, with a clean source tree
+and matching installed module hashes. This includes the corrected FIFO
+batch denominator, anti-alias rejection bound, two-hour duration cap and
+USB/generic/synthetic derived-audio clock separation. The small
+[qualification receipt](evidence/CM-010-ACQUISITION-DSP-2026-12-08.json)
+retains exact source hashes, observed test counts, numerical results and
+earlier-attempt qualifications. The 600-second synthetic block test does
+not exercise a physical sensor, USB link or the MEDIUM acceptance gate.
+Integrated Ubuntu/Windows CI remains a separate exact-head result.
