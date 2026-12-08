@@ -292,14 +292,28 @@ No private raw physical recordings were supplied to this mission. Committed
 CM-009 reports are historical reported observations, not replayable physical
 waveforms. They remain unmodified, and all hardware gates stay HOLD.
 
-## Subsequent adversarial correction — Python execution pending
+## Subsequent adversarial correction and repeated numerical verification
 
 The `cm010.analysis.2` follow-up includes final-bin/Nyquist peak detection,
 explicit finite-timestamp overflow refusal, segment-demeaned cross-axis
 correlation and index-reset signature abstention. Six additional regressions
 exercise direct-DFT endpoint amplitude, large finite timestamps, ordinary Unix
 epochs, false reset-offset correlation, opposite signals across reset biases,
-and signature abstention. The executor was offline when these changes were
-published; their Python execution awaits the parent candidate's installed
-NumPy-enabled hosted CI. The earlier 32-test and 21-reference results apply to
-the exact source hashes in the earlier receipt, not automatically to this revision.
+and signature abstention. This correction was first published while the executor
+was offline, then verified after it became available: **all 38 installed-package
+analysis tests passed** under Python 3.12.16 with NumPy 2.3.5 and isolated imports.
+The independently repeated SciPy 1.17.0 comparison passed all 21 cases. Maximum
+absolute PSD disagreement was `1.7763568394002505e-15` in the synthetic input's
+squared units per Hz. The 600,000-row synthetic case completed in 3.3724 seconds
+in this particular shared executor, with a 50 Hz peak error of
+`1.6697754290362354e-11` Hz and bounded plot output. This elapsed time is an
+observation of that run, not a performance or physical acquisition guarantee.
+
+The complete per-case receipt is `evidence/cm010/analysis-reference-002.json`;
+`evidence/cm010/analysis-installed-provenance-002.json` records the actual
+noneditable installation and source hashes. The tested analysis module SHA-256
+is `285c7c4a53529c4a9124d8f35afa499ce39d68dffc960d32f0ead3533d275d76`,
+from source commit `59a40439423c22312501945c500920d507813aff`. These receipts
+qualify the local analysis correction only. Parent integration and hosted CI
+must still qualify their own exact candidate; hardware remains HOLD. The
+original compact receipt 001 is preserved without rewriting its older identity.
