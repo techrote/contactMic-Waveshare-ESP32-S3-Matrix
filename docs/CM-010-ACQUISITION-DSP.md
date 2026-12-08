@@ -253,7 +253,7 @@ and matching installed module hashes. This includes the corrected FIFO
 batch denominator, anti-alias rejection bound, two-hour duration cap and
 USB/generic/synthetic derived-audio clock separation. The small
 [qualification receipt](evidence/CM-010-ACQUISITION-DSP-2026-12-08.json)
-retains exact source hashes, observed test counts, numerical results and
-earlier-attempt qualifications. The 600-second synthetic block test does
-not exercise a physical sensor, USB link or the MEDIUM acceptance gate.
-Integrated Ubuntu/Windows CI remains a separate exact-head result.
+retains exact source hashes, complete logs for this run, numerical results
+and earlier-attempt qualifications. The 600-second synthetic block test
+does not exercise a physical sensor, USB link or the MEDIUM acceptance
+gate. Integrated Ubuntu/Windows CI remains a separate exact-head result.
