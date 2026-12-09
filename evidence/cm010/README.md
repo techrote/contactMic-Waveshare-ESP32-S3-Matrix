@@ -16,6 +16,21 @@ roundoff, successful compilation and resampled audio are not physical acceptance
 | Candidate `7771be8d41b056893e7df15baa49c1df13f5c7c6`, [run 48192051319](https://github.com/techrote/contactMic-Waveshare-ESP32-S3-Matrix/actions/runs/48192051319) | Windows 3.11 exposed two fixture tests assuming disk commits within 200 ms; native/tooling/integration and workflow validation passed at review | Fixture tests now wait for actual committed packet events before explicit cancellation. Recording behavior and physical thresholds are unchanged. The superseding head has its own full CI run; outstanding jobs here are not counted as passed |
 | Later exact-head candidates | See [Draft PR #19](https://github.com/techrote/contactMic-Waveshare-ESP32-S3-Matrix/pull/19) and its Actions runs/artifacts | CI checks out the PR head directly; artifact manifests record actual checked-out HEAD/tree and bytes. A PR merge SHA is not substituted |
 
+Candidate `9dfe3a635eedc3b1bc9d68347338dd43ec5b728c`,
+[run 48193287841](https://github.com/techrote/contactMic-Waveshare-ESP32-S3-Matrix/actions/runs/48193287841),
+passed all four Ubuntu/Windows host cells, workflow validation and native/tooling/
+CM-006 integration. The independent numerical/workflow checks and actual frozen
+Windows executable/Chromium browser workflow passed; their artifacts were uploaded.
+Both firmware builds compiled successfully, but both artifact collectors failed.
+The configure logs explicitly reported Git's dubious-ownership rejection for the
+checked-out workspace. Checkout's temporary HOME trust did not persist into the
+container build step. The correction trusts only `$GITHUB_WORKSPACE` before
+configure; the collector separately scopes each identity command to its selected
+canonical repository and now includes bounded failure diagnostics. Eleven
+collector tests passed, including a real ownership-mismatch negative control,
+dirty-source detection and verification that command-scoped trust is not persisted.
+This failed run is retained; it is not counted as passing firmware qualification.
+
 Firmware and Windows uploads are scoped to this mission branch and expire after
 seven days. Build/verification recipes and these small receipts remain durable
 in source control. The Windows artifact includes package/GUI attempts and exact

@@ -175,7 +175,7 @@ The source-backed review remains a no-go for the unchanged MEDIUM policy on the
 stock admitted bus. Its optimistic sparse-lock wire sequence requires 117
 clocks, or 292.5 microseconds at 400 kHz. The reported MEDIUM interval is
 280.113 microseconds. Even zero scheduling, driver and interrupt overhead
-therefore implies at least **4.2348718%** unserved updates, versus the unchanged
+therefore implies at least **approximately 4.23%** unserved updates, versus the unchanged
 **0.01%** limit. The executable timing model makes overhead assumptions explicit
 and uses the external free-running source denominator. Source-rate throttling
 or successful-read throughput cannot make this bound pass.

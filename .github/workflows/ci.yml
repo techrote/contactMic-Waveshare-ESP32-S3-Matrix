@@ -42,6 +42,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Clean ESP32-S3 configure and build
         run: |
+          # Checkout's temporary HOME trust does not survive into this container step.
+          # Trust only this already-authorized checkout before CMake reads its identity.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # This file exists in the firmware container, not the lint runner.
           # shellcheck disable=SC1091
           . /opt/esp/idf/export.sh
@@ -83,6 +86,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Clean isolated USB-only build with pinned TinyUSB
         run: |
+          # Keep source revision discovery valid before configure, not only at collection.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # shellcheck disable=SC1091
           . /opt/esp/idf/export.sh
           mkdir -p build

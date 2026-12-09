@@ -183,18 +183,43 @@ def plan_artifacts(repository_root, project, build_log):
 
 
 def _command(args):
+    # These callers supply only fixed identity commands and authorized paths.
+    # Keep the actual repository and bounded diagnostics visible on CI failure.
+    label = json.dumps([str(arg) for arg in args], ensure_ascii=True)
+    if len(label) > 2048:
+        label = label[:2048] + "... [truncated]"
+
+    def excerpt(value, limit):
+        if isinstance(value, bytes):
+            value = value.decode("utf-8", errors="replace")
+        value = str(value or "").strip()
+        return value if len(value) <= limit else value[:limit] + "... [truncated]"
+
     try:
         result = subprocess.run(args, check=True, capture_output=True, text=True,
                                 encoding="utf-8", errors="replace", timeout=30)
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise ArtifactError(f"identity command failed: {args[0]}") from exc
+    except subprocess.CalledProcessError as exc:
+        raise ArtifactError(f"identity command failed (exit {exc.returncode}): {label}; "
+                            f"stderr={excerpt(exc.stderr, 2048)!r}; "
+                            f"stdout={excerpt(exc.stdout, 1024)!r}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ArtifactError(f"identity command timed out after {exc.timeout}s: {label}; "
+                            f"stderr={excerpt(exc.stderr, 2048)!r}; "
+                            f"stdout={excerpt(exc.stdout, 1024)!r}") from exc
+    except OSError as exc:
+        raise ArtifactError(f"identity command unavailable: {label}; {excerpt(exc, 512)}") from exc
     if len(result.stdout) > 65536:
-        raise ArtifactError(f"identity command returned excessive output: {args[0]}")
+        raise ArtifactError(f"identity command returned excessive output: {label}")
     return result.stdout.strip()
 
 
 def _git_identity(root):
-    prefix = ["git", "-C", str(root)]
+    # The caller admits exactly the checkout, matched IDF_PATH, or pinned
+    # TinyUSB build checkout. Trust that canonical repository only, for this
+    # invocation; do not modify global Git configuration or waive cleanliness.
+    root = Path(root).resolve(strict=True)
+    prefix = ["git", "-c", "safe.directory=", "-c", f"safe.directory={root}",
+              "-C", str(root)]
     status = _command(prefix + ["status", "--porcelain=v1", "--untracked-files=no"])
     return {"head": _command(prefix + ["rev-parse", "HEAD"]),
             "tree": _command(prefix + ["rev-parse", "HEAD^{tree}"]),
