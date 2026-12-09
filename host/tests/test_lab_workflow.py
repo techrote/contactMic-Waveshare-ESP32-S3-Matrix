@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import wave
 import zipfile
 
@@ -20,7 +21,7 @@ from contactmic.lab_session import (LabFormatError,Recording,SessionWriter,load_
     iter_recording_blocks,read_events,recover_recording)
 from contactmic.lab_import import import_csv,import_wav,import_usb_bundle
 from contactmic.lab_export import export_report,verify_export
-from contactmic.lab_capture import capture_ble,import_ble_trace
+from contactmic.lab_capture import capture_ble,import_ble_trace,RawObserver
 from test_receiver import Factory,packet
 
 META={"source_kind":"synthetic","signal_kind":"acceleration_counts","units":"counts",
@@ -228,13 +229,50 @@ os._exit(9)
 class CaptureTests(RecordingTests):
     # Separate class for capture-specific methods; suppress inherited test
     # duplication through load_tests below, so counts remain meaningful.
+    def capture_fixture_packets(self, factory, packet_count):
+        """End after committed fixture bytes, independent of fsync/runner speed.
+
+        The operator cancellation is explicit and remains an interrupted capture;
+        it is not a successful physical/timed acquisition claim.
+        """
+        committed = threading.Event()
+        observed = 0
+
+        class Observed(RawObserver):
+            def __call__(self, *args):
+                nonlocal observed
+                super().__call__(*args)
+                observed += 1
+                if observed == packet_count:
+                    committed.set()
+
+        async def exercise():
+            cancellation = threading.Event()
+            task = asyncio.create_task(capture_ble(self.path,device="injected",duration=None,
+                client_factory=factory,cancel_event=cancellation))
+            async def wait_for_commits():
+                while not committed.is_set():
+                    if task.done():
+                        await task
+                        raise AssertionError("fixture capture ended before its packets committed")
+                    await asyncio.sleep(.01)
+            try:
+                await asyncio.wait_for(wait_for_commits(),timeout=10)
+            finally:
+                cancellation.set()
+                result = await asyncio.wait_for(task,timeout=10)
+            return result
+
+        with patch("contactmic.lab_capture.RawObserver", Observed):
+            return asyncio.run(exercise())
+
     def test_raw_ble_bypasses_resampling_and_preserves_rejected_bytes(self):
         invalid=bytearray(packet());invalid[0]=9
         factory=Factory(frames=[packet(count=3),bytes(invalid),packet(sequence=1,index=7,count=2),
                                 packet(sequence=1,index=7,count=2)])
-        result=asyncio.run(capture_ble(self.path,device="injected",duration=.2,client_factory=factory))
-        self.assertEqual(result["status"],"complete")
-        raw=load_recording(self.path)
+        result=self.capture_fixture_packets(factory,4)
+        self.assertEqual(result["status"],"interrupted")
+        raw=load_recording(self.path,allow_incomplete=True)
         self.assertEqual(raw.source_indices,[0,1,2,7,8])
         self.assertEqual(raw.metadata["output_rate_hz"],None)
         self.assertEqual(raw.metadata["source_kind"],"synthetic")
@@ -266,8 +304,8 @@ class CaptureTests(RecordingTests):
     def test_source_wrap_is_unwrapped_without_padding(self):
         frames=[packet(sequence=65534,index=0xfffffffd,count=3),
                 packet(sequence=65535,index=0,count=2),packet(sequence=0,index=2,count=2)]
-        asyncio.run(capture_ble(self.path,device="injected",duration=.2,client_factory=Factory(frames=frames)))
-        got=load_recording(self.path)
+        self.capture_fixture_packets(Factory(frames=frames),3)
+        got=load_recording(self.path,allow_incomplete=True)
         self.assertEqual(got.source_indices,list(range(0xfffffffd,0xfffffffd+7)))
         self.assertEqual(len(got.values),7)
 
