@@ -1,0 +1,258 @@
+{
+  "schema": "contactmic.cm010.desktop-local-observations.v1",
+  "date": "2026-12-08",
+  "disposition": "Experimental / Draft / HOLD",
+  "physical_operation": false,
+  "scope": "Observed local software results; no physical USB/BLE test, calibration or source bandwidth qualification.",
+  "tested_source": {
+    "commit": "399a6d1553f7effb796c2f10a93970531914d1c7",
+    "base": "d650b35d66111062be2fd95f9ad63ea2d85af610",
+    "later_changes_not_covered": [
+      "final integration common-module changes",
+      "post-read source-identity guards added after10-test local application run",
+      "installed-only final browser workflow"
+    ]
+  },
+  "unit_runs": [
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_app.py -v",
+      "result": "passed",
+      "tests": 8,
+      "elapsed_s": 19.284,
+      "notes": "Includes real application subprocess launch, HTTP service and reopen in two separate processes."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_usb_control.py -v",
+      "result": "passed",
+      "tests": 2,
+      "elapsed_s": 0.018,
+      "source": "fake USB modules; no physical device"
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_listening.py -v",
+      "result": "passed",
+      "tests": 10,
+      "elapsed_s": 6.322,
+      "notes": "Synthetic tone PCM oracle, exact 17-frame unsupported gap, masks/reset/scale/cancel/save-failure/streaming/corruption checks."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_listening.py -v",
+      "result": "passed",
+      "tests": 11,
+      "elapsed_s": 3.731,
+      "source_snapshot": "desktop-browser-local-006-source.json",
+      "notes": "Includes 600-second explicitly synthetic source, 76,800 input rows, 28,799,626 output frames, 57,599,296-byte WAV; blocks <=32,768. Represented duration is not a physical sustained capture."
+    },
+    {
+      "command": "PYTHONPATH=host/src python -m unittest discover -s host/tests -p test_lab_app.py -v",
+      "result": "passed",
+      "tests": 10,
+      "elapsed_s": 4.74,
+      "notes": "Adds replacement-of-source event/listening/report refusal and load-snapshot identity mismatch tests. Additional post-read consistency guards were added after this run and await final CI."
+    }
+  ],
+  "browser_runtime": {
+    "automation": "Playwright 1.56.0",
+    "chromium": "Chromium 141.0.7390.37 headless shell1194; matching runtime installed via Playwright's automatic official fallback mirror",
+    "previous_attempts": "Playwright1.62.0 system Chromium missing, initial1.56 CDN403 then official fallback download success; all retained above."
+  },
+  "browser_attempts": [
+    {
+      "attempt": 1,
+      "original_receipt": "/tmp/cm010-browser-c-01/receipt.json",
+      "elapsed_s": 8.206937466005911,
+      "status": "failed",
+      "stage": "before page launch",
+      "reason": "System Chromium launcher points to missing binary",
+      "completed_actions": 0
+    },
+    {
+      "attempt": 2,
+      "original_receipt": "/tmp/cm010-browser-c-02/receipt.json",
+      "elapsed_s": 30.453756571005215,
+      "status": "failed",
+      "stage": "fixture selection",
+      "reason": "Smoke script had not opened collapsed Synthetic test bench; select_option remained hidden; later target crashed",
+      "completed_actions": 0,
+      "observed_checks": [
+        "offline launch",
+        "no automatic fixture",
+        "actual screenshot 01-empty.png"
+      ]
+    },
+    {
+      "attempt": 3,
+      "original_receipt": "/tmp/cm010-browser-c-03/receipt.json",
+      "elapsed_s": 5.48514762600098,
+      "status": "failed",
+      "stage": "first demo job polling",
+      "reason": "Async browser wait returned before demo completed; script corrected to explicit bounded polling",
+      "completed_actions": 0,
+      "observed_checks": [
+        "offline launch",
+        "no automatic fixture",
+        "demo accepted and running"
+      ]
+    },
+    {
+      "attempt": 4,
+      "original_receipt": "/tmp/cm010-browser-c-04/receipt.json",
+      "elapsed_s": 2.0212828799994895,
+      "status": "failed",
+      "stage": "browser driver launch",
+      "reason": "Browser connection closed; /tmp observed99%full with54MB available; environment then disconnected",
+      "completed_actions": 0
+    },
+    {
+      "attempt": 5,
+      "receipt": "desktop-browser-local-005.json",
+      "status": "passed",
+      "elapsed_s": 27.151760932996694,
+      "engine": "chromium",
+      "browser_version": "141.0.7390.37",
+      "completed_actions": 10,
+      "observed_checks": {
+        "browser_errors": 0,
+        "fixture_persisted": {
+          "path": "/workspace/scratch/8d3916d1ee26/cm010-browser-c-05/workspace/recordings/synthetic-tones-49038875f8dc.cmlab",
+          "rows": 2048,
+          "sha256": "e1a598ad9445fd197da078edd89583290d4fa298dac3a5a696573da8986cdba6",
+          "source_kind": "synthetic"
+        },
+        "gaps_reported": 17,
+        "launch_opens_no_hardware": true,
+        "listening_verification": {
+          "counts": {
+            "clipped_output_samples": 0,
+            "interpolated_output_samples": 0,
+            "invalid_output_silence_samples": 6000,
+            "pcm_samples": 71954,
+            "physical_samples_recovered": 0
+          },
+          "output_rate_hz": 48000,
+          "physical_acceptance": "HOLD",
+          "physical_samples_recovered": 0,
+          "schema": "contactmic.lab.listening.v1",
+          "source_sha256": "e1a598ad9445fd197da078edd89583290d4fa298dac3a5a696573da8986cdba6",
+          "verified": true
+        },
+        "no_automatic_fixture": true,
+        "pointer_selection": {
+          "end_s": 1.493512,
+          "start_s": 0.535247
+        },
+        "raw_bytes_unchanged_after_processing": true,
+        "report_verification": {
+          "files": 6,
+          "integrity": "verified",
+          "physical_acceptance": "HOLD",
+          "schema": "contactmic.lab.export-verification.v1"
+        },
+        "restart_reopens_same_bytes_and_markers": true,
+        "selected_rows": 1536
+      }
+    },
+    {
+      "attempt": 6,
+      "receipt": "desktop-browser-local-006.json",
+      "status": "passed",
+      "elapsed_s": 26.53459993100114,
+      "engine": "chromium",
+      "browser_version": "141.0.7390.37",
+      "completed_actions": 10,
+      "observed_checks": {
+        "browser_errors": 0,
+        "browser_pcm_decoded_duration_s": 1.499042,
+        "fixture_persisted": {
+          "path": "/workspace/scratch/8d3916d1ee26/cm010-browser-c-06/workspace/recordings/synthetic-tones-e226d0798175.cmlab",
+          "rows": 2048,
+          "sha256": "815c92cd08202991efa8ed25093762060a7f7a97e2992898865cd7f87b0a61d5",
+          "source_kind": "synthetic"
+        },
+        "gaps_reported": 17,
+        "launch_opens_no_hardware": true,
+        "listening_verification": {
+          "counts": {
+            "clipped_output_samples": 0,
+            "interpolated_output_samples": 0,
+            "invalid_output_silence_samples": 6000,
+            "pcm_samples": 71954,
+            "physical_samples_recovered": 0
+          },
+          "output_rate_hz": 48000,
+          "physical_acceptance": "HOLD",
+          "physical_samples_recovered": 0,
+          "schema": "contactmic.lab.listening.v1",
+          "source_sha256": "815c92cd08202991efa8ed25093762060a7f7a97e2992898865cd7f87b0a61d5",
+          "verified": true
+        },
+        "no_automatic_fixture": true,
+        "pointer_selection": {
+          "end_s": 1.493512,
+          "start_s": 0.535247
+        },
+        "raw_bytes_unchanged_after_processing": true,
+        "report_verification": {
+          "files": 6,
+          "integrity": "verified",
+          "physical_acceptance": "HOLD",
+          "schema": "contactmic.lab.export-verification.v1"
+        },
+        "restart_reopens_same_bytes_and_markers": true,
+        "selected_rows": 1536
+      }
+    },
+    {
+      "attempt": 7,
+      "receipt": "desktop-browser-local-007.json",
+      "status": "failed",
+      "elapsed_s": 23.134738344000652,
+      "completed_actions": 0,
+      "qualification": "installed wheel / isolated Python launch",
+      "reason": "Shared /tmp reached100% full during first fixture; browser target closed",
+      "observed_checks": {
+        "launch_opens_no_hardware": true,
+        "no_automatic_fixture": true
+      }
+    },
+    {
+      "attempt": 8,
+      "receipt": "desktop-browser-local-008.json",
+      "status": "failed",
+      "elapsed_s": 0.717555479001021,
+      "completed_actions": 0,
+      "qualification": "installed wheel / isolated Python launch",
+      "reason": "Own workspace TMPDIR used; shared /workspace exhausted to36KB, browser shared-memory warning0available, SIGTRAP",
+      "observed_checks": {
+        "launch_opens_no_hardware": true
+      }
+    },
+    {
+      "attempt": 9,
+      "receipt": "desktop-browser-local-009.json",
+      "status": "failed",
+      "elapsed_s": 6.16882754299877,
+      "completed_actions": 1,
+      "qualification": "installed wheel / isolated Python launch; profiles and output in /dev/shm",
+      "reason": "Driver connection closed while reading waveform bounding box after completed fixture. Exact cause not established.",
+      "observed_checks": {
+        "fixture_persisted": {
+          "path": "/dev/shm/cm010-browser-c-09/workspace/recordings/synthetic-tones-e606a93297db.cmlab",
+          "rows": 2048,
+          "sha256": "50eb0e73302c28de81e04231120a190b3484c4c5ab0e0728c96777ac2ada3e95",
+          "source_kind": "synthetic"
+        },
+        "launch_opens_no_hardware": true,
+        "no_automatic_fixture": true
+      }
+    }
+  ],
+  "browser_disposition": "Source-tree workflows005/006 passed. Installed-only workflows007..009 reached installed package/offline launch;009 completed a persisted fixture, then the browser driver connection closed. They are retained failures. Final exact-head installed/portable browser CI remains separate.",
+  "artifact_availability": "Attempts001..004 original volatile /tmp directories were erased by host restart; their observed excerpts are retained in this ledger. Complete original JSON receipts005/006 and a byte-identical representative screenshot006 are preserved alongside this ledger. Their explicitly synthetic raw sessions/exports remain under /workspace/scratch/8d3916d1ee26/cm010-browser-c-05 and cm010-browser-c-06 at this checkpoint. Failed installed-only attempt007/008 complete JSON receipts are retained as well; their source_identity fields record installed package and module hashes. Attempt009 complete JSON receipt is retained; its temporary /dev/shm original may disappear on host reset.",
+  "outstanding": [
+    "final source Ubuntu/Windows CI",
+    "Windows portable executable package checks",
+    "all physical gates from #15/#17"
+  ],
+  "evidence_boundary": "A 600-second synthetic file test represents file length only. It is not a 600-second MEDIUM physical capture."
+}

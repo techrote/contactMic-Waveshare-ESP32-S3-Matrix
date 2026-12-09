@@ -1,5 +1,6 @@
 """CM-010 persistence/import/capture/export tests, independent fault injections."""
 import asyncio
+from contextlib import closing
 import csv
 import importlib.util
 import json
@@ -116,12 +117,12 @@ os._exit(9)
 
     def test_sql_corruption_and_reinterpretation_rejected(self):
         save_recording(self.path,self.sample())
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             old=db.execute("SELECT data FROM blocks WHERE id=1").fetchone()[0]
             db.execute("UPDATE blocks SET data=? WHERE id=1",(bytes([old[0]^1])+old[1:],))
         with self.assertRaisesRegex(LabFormatError,"hash"):
             verify_recording(self.path)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE blocks SET data=? WHERE id=1",(old,))
             meta=json.loads(db.execute("SELECT metadata FROM session").fetchone()[0])
             meta["units"]="m/s^2"
@@ -298,7 +299,7 @@ except SystemExit as e: assert e.code==0
                     capture_output=True,text=True,timeout=60,cwd=temporary)
                 self.assertEqual(run.returncode,0,(args,run.stderr))
             data=json.loads(analysis.read_text())
-            self.assertEqual(data["source"]["source_kind"],"synthetic")
+            self.assertEqual(data["source"]["kind"],"synthetic")
             self.assertEqual(verify_export(archive)["integrity"],"verified")
 
 

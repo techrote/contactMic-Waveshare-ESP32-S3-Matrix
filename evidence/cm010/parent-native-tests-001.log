@@ -1,0 +1,35 @@
+Test project /tmp/cm010-native
+      Start  1: native.headers_c
+ 1/15 Test  #1: native.headers_c ....................   Passed    0.00 sec
+      Start  2: native.headers_cpp
+ 2/15 Test  #2: native.headers_cpp ..................   Passed    0.00 sec
+      Start  3: native.protocol_transport
+ 3/15 Test  #3: native.protocol_transport ...........   Passed    0.05 sec
+      Start  4: native.qmi_driver
+ 4/15 Test  #4: native.qmi_driver ...................   Passed    0.00 sec
+      Start  5: native.acquisition
+ 5/15 Test  #5: native.acquisition ..................   Passed    0.01 sec
+      Start  6: native.cm006_session
+ 6/15 Test  #6: native.cm006_session ................   Passed    0.00 sec
+      Start  7: native.cm006_acquisition_idf
+ 7/15 Test  #7: native.cm006_acquisition_idf ........   Passed    0.00 sec
+      Start  8: native.cm006_regressions
+ 8/15 Test  #8: native.cm006_regressions ............   Passed    0.00 sec
+      Start  9: native.cm006_simulator
+ 9/15 Test  #9: native.cm006_simulator ..............   Passed    0.00 sec
+      Start 10: native.cm006_threads
+10/15 Test #10: native.cm006_threads ................   Passed    0.79 sec
+      Start 11: native.cm009_core
+11/15 Test #11: native.cm009_core ...................   Passed    0.18 sec
+      Start 12: native.cm009_long_clocks
+12/15 Test #12: native.cm009_long_clocks ............   Passed    2.67 sec
+      Start 13: native.cm009_adapter
+13/15 Test #13: native.cm009_adapter ................   Passed    0.00 sec
+      Start 14: native.cm009_acquisition_pipeline
+14/15 Test #14: native.cm009_acquisition_pipeline ...   Passed    0.00 sec
+      Start 15: native.cm009_source_ledger
+15/15 Test #15: native.cm009_source_ledger ..........   Passed    0.00 sec
+
+100% tests passed out of 15
+
+Total Test time (real) =   3.74 sec

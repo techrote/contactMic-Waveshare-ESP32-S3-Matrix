@@ -124,6 +124,7 @@ def parser():
     listen.add_argument("recording", type=Path)
     listen.add_argument("output", type=Path)
     listen.add_argument("--config", type=Path)
+    listen.add_argument("--segment-id", type=int)
     _selection(listen)
     budget = commands.add_parser("timing", help="show existing optimistic source/I2C wire floors")
     budget.add_argument("--source-rate-millihz", type=int, default=3569987)
@@ -195,9 +196,12 @@ def run(args):
                                       policy=args.policy,duration=args.duration)))
     elif command == "export":
         from .lab_export import export_report
-        analysis = _analyze(_load(args.recording,args),args)
+        recording = _load(args.recording,args)
+        analysis = _analyze(recording,args) if len(recording.times_s) else {}
         output = export_report(args.recording,args.output,analysis=analysis,
-                               settings=analysis.get("configuration",analysis.get("config",{})),
+                               settings={"analysis":analysis.get("configuration",analysis.get("config",{})),
+                                         "selection":{"start_s":args.start,"end_s":args.end},
+                                         "allow_incomplete":args.allow_incomplete},
                                markers=_json_file(args.markers),allow_incomplete=args.allow_incomplete)
         _write({"export": str(output), "physical_acceptance": "HOLD"})
     elif command == "verify-export":
@@ -206,7 +210,8 @@ def run(args):
     elif command == "listen":
         from .lab_listening import export_listening
         _write(export_listening(args.recording,args.output,config=_json_file(args.config),
-              selection={"start_s":args.start,"end_s":args.end,"allow_incomplete":args.allow_incomplete}))
+              selection={"start_s":args.start,"end_s":args.end,"allow_incomplete":args.allow_incomplete,
+                         "segment_id":args.segment_id}))
     elif command == "timing":
         from .usb_acquisition_audit import budget
         _write(budget(args.source_rate_millihz,args.i2c_hz))

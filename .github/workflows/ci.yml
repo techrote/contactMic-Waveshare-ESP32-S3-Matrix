@@ -45,9 +45,27 @@ jobs:
           # This file exists in the firmware container, not the lint runner.
           # shellcheck disable=SC1091
           . /opt/esp/idf/export.sh
-          idf.py --version
-          idf.py -C firmware set-target esp32s3
-          idf.py -C firmware build
+          mkdir -p build
+          {
+            idf.py --version
+            idf.py -C firmware set-target esp32s3
+            idf.py -C firmware build
+          } 2>&1 | tee build/cm010-firmware-ble.log
+
+      - name: Preserve exact-source firmware-ble build products for this experiment
+        if: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' }}
+        run: |
+          # shellcheck disable=SC1091
+          . /opt/esp/idf/export.sh
+          python tools/cm010_firmware_artifact.py --project firmware --output build/artifacts/firmware-ble --build-log build/cm010-firmware-ble.log
+      - name: Upload experimental firmware-ble artifact
+        if: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cm010-firmware-ble-${{ github.event.pull_request.head.sha }}
+          path: build/artifacts/firmware-ble
+          if-no-files-found: error
+          retention-days: 7
 
   firmware-usb:
     name: USB UAC2 and CDC (ESP-IDF v5.5.5, ESP32-S3)
@@ -67,12 +85,31 @@ jobs:
         run: |
           # shellcheck disable=SC1091
           . /opt/esp/idf/export.sh
-          idf.py -C firmware-usb set-target esp32s3
-          idf.py -C firmware-usb build
+          mkdir -p build
+          {
+            idf.py --version
+            idf.py -C firmware-usb set-target esp32s3
+            idf.py -C firmware-usb build
+          } 2>&1 | tee build/cm010-firmware-usb.log
           if grep -Eq '^CONFIG_(BT_ENABLED|ESP_WIFI_ENABLED)=y$' firmware-usb/sdkconfig; then
             echo 'USB-only qualification must not enable a radio'
             exit 1
           fi
+
+      - name: Preserve exact-source firmware-usb build products for this experiment
+        if: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' }}
+        run: |
+          # shellcheck disable=SC1091
+          . /opt/esp/idf/export.sh
+          python tools/cm010_firmware_artifact.py --project firmware-usb --output build/artifacts/firmware-usb --build-log build/cm010-firmware-usb.log
+      - name: Upload experimental firmware-usb artifact
+        if: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cm010-firmware-usb-${{ github.event.pull_request.head.sha }}
+          path: build/artifacts/firmware-usb
+          if-no-files-found: error
+          retention-days: 7
 
   native:
     name: Native core and toolchain guards
@@ -102,7 +139,9 @@ jobs:
   host:
     name: Host (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      CM010_WINDOWS_PACKAGE: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' && matrix.os == 'windows-latest' && matrix.python == '3.11' }}
     strategy:
       fail-fast: false
       matrix:
@@ -125,7 +164,51 @@ jobs:
           else
             host_python=build/host-verify/bin/python
           fi
-          "$host_python" -m pip install --no-cache-dir "./host[ble,audio,usb,lab]"
+          if [[ "$CM010_WINDOWS_PACKAGE" == "true" ]]; then
+            "$host_python" -m pip install --no-cache-dir -r tools/requirements-cm010-windows.txt
+            "$host_python" -m pip install --no-cache-dir --no-build-isolation --no-deps ./host
+          else
+            "$host_python" -m pip install --no-cache-dir "./host[ble,audio,usb,lab]"
+          fi
           "$host_python" -m pip check
-          "$host_python" -I tools/verify_host_install.py --source host
-          "$host_python" -I -m unittest discover -s host/tests -v
+          "$host_python" -I tools/verify_host_install.py --source host | tee build/cm010-installed-source.json
+          "$host_python" -I -m unittest discover -s host/tests -v 2>&1 | tee build/cm010-host-tests.log
+
+      - name: Independent numerical reference and large synthetic recording
+        if: ${{ github.head_ref == 'renaissance/vibroacoustic-intelligence-001' && matrix.os == 'ubuntu-24.04' && matrix.python == '3.11' }}
+        shell: bash
+        run: |
+          build/host-verify/bin/python -m pip install --no-cache-dir scipy==1.17.0
+          build/host-verify/bin/python -I tools/cm010_analysis_reference.py --large > build/cm010-analysis-reference.json
+          build/host-verify/bin/python -I tools/cm010_workflow_reference.py --output build/cm010-workflow-reference
+
+      - name: Package and execute Windows laboratory including browser workflow
+        id: package
+        if: ${{ env.CM010_WINDOWS_PACKAGE == 'true' }}
+        shell: bash
+        run: |
+          build/host-verify/Scripts/python.exe -m pip install --no-cache-dir playwright==1.56.0
+          build/host-verify/Scripts/python.exe -m playwright install chromium
+          build/host-verify/Scripts/python.exe -I tools/cm010_windows_package.py --output build/artifacts/windows --browser-smoke
+
+      - name: Upload scoped Windows evaluator and all package attempts
+        if: ${{ always() && env.CM010_WINDOWS_PACKAGE == 'true' && steps.package.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cm010-windows-evaluator-${{ github.event.pull_request.head.sha }}
+          path: build/artifacts/windows
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload scoped software qualification receipts
+        if: ${{ always() && github.head_ref == 'renaissance/vibroacoustic-intelligence-001' && matrix.os == 'ubuntu-24.04' && matrix.python == '3.11' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cm010-software-receipts-${{ github.event.pull_request.head.sha }}
+          path: |
+            build/cm010-installed-source.json
+            build/cm010-host-tests.log
+            build/cm010-analysis-reference.json
+            build/cm010-workflow-reference/
+          if-no-files-found: error
+          retention-days: 7

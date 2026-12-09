@@ -1,6 +1,7 @@
 """Explicit, provenance-preserving imports. No device access or synthetic fallback."""
 from __future__ import annotations
 import csv
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -23,6 +24,24 @@ def _metadata(value):
     return {} if value is None else dict(value) if isinstance(value, dict) else _read_json(value)
 
 
+def _metadata_input(value):
+    if value is None or isinstance(value, dict):
+        return _metadata(value), None, None
+    path = Path(value)
+    if path.stat().st_size > 1048576:
+        raise LabFormatError("metadata exceeds 1 MiB")
+    raw = path.read_bytes()
+    parsed = json.loads(raw)
+    if not isinstance(parsed, dict):
+        raise LabFormatError("metadata must be a JSON object")
+    return parsed, path, hashlib.sha256(raw).hexdigest()
+
+
+def _attach_metadata(writer, path, expected_hash):
+    if path is not None and writer.add_attachment(path, "original-metadata")["sha256"] != expected_hash:
+        raise LabFormatError("metadata changed during import")
+
+
 def import_csv(source, destination, metadata=None, axes=None):
     """CSV schema: time_s,source_index,segment_id,valid,x/y/z (any axis subset).
 
@@ -30,15 +49,16 @@ def import_csv(source, destination, metadata=None, axes=None):
     source intervals are index jumps, never padded rows. Original bytes retained.
     """
     source = Path(source)
-    supplied = _metadata(metadata)
+    supplied, metadata_path, metadata_hash = _metadata_input(metadata)
     if not supplied:
         sidecar = Path(str(source) + ".json")
         if not sidecar.is_file():
             raise LabFormatError("raw CSV import requires explicit metadata or a .csv.json sidecar")
-        supplied = _read_json(sidecar)
+        supplied, metadata_path, metadata_hash = _metadata_input(sidecar)
     meta = {**supplied, "physical_acceptance": "HOLD"}
     meta.setdefault("source_kind", "imported_raw")
     meta.setdefault("provenance", {"origin": "operator-supplied CSV", "identity_verified": False})
+    before = file_sha256(source)
     with source.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
         if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
@@ -49,13 +69,10 @@ def import_csv(source, destination, metadata=None, axes=None):
         selected = tuple(axes) if axes is not None else tuple(k for k in reader.fieldnames if k not in required)
         if not set(selected).issubset(reader.fieldnames):
             raise LabFormatError("requested axes are missing from CSV")
-        before = file_sha256(source)
         with SessionWriter(destination, meta, selected) as writer:
-            writer.add_attachment(source, "original-csv")
-            if metadata is not None and not isinstance(metadata, dict):
-                writer.add_attachment(metadata, "original-metadata")
-            elif metadata is None and Path(str(source) + ".json").is_file():
-                writer.add_attachment(Path(str(source) + ".json"), "original-metadata")
+            if writer.add_attachment(source, "original-csv")["sha256"] != before:
+                raise LabFormatError("CSV changed before parsing")
+            _attach_metadata(writer, metadata_path, metadata_hash)
             t, values, indices, valid, segments = [], [], [], [], []
             for number, row in enumerate(reader, 2):
                 if None in row or any(value is None for value in row.values()):
@@ -80,14 +97,17 @@ def import_csv(source, destination, metadata=None, axes=None):
     return writer.path
 
 
-def _wave_metadata(wav, extra):
+def _wave_metadata(wav, extra, *, usb_bundle=False):
     if wav.getsampwidth() != 2 or wav.getcomptype() != "NONE" or not 1 <= wav.getnchannels() <= 3:
         raise LabFormatError("WAV import requires uncompressed PCM16, one to three channels")
     rate = wav.getframerate()
     if not 1 <= rate <= 192000:
         raise LabFormatError("WAV rate outside supported import envelope")
-    return {**extra, "source_kind": "usb_pcm", "signal_kind": "derived_audio", "units": "PCM16 counts",
-            "timebase": "usb_output", "output_rate_hz": rate, "physical_acceptance": "HOLD",
+    synthetic = extra.get("source_kind") == "synthetic" and not usb_bundle
+    kind = "usb_pcm" if usb_bundle else "synthetic" if synthetic else "derived_pcm"
+    basis = "usb_output" if usb_bundle else "synthetic" if synthetic else "audio_output"
+    return {**extra, "source_kind": kind, "signal_kind": "derived_audio", "units": "pcm16",
+            "timebase": basis, "output_rate_hz": rate, "physical_acceptance": "HOLD",
             "index_basis": "output_frame", "source_gap_observability": "unavailable",
             "physical_profile": extra.get("physical_profile", "unknown; PCM has no source-profile header"),
             "measured_rate_hz": extra.get("measured_rate_hz"), "nominal_rate_hz": extra.get("nominal_rate_hz"),
@@ -118,10 +138,13 @@ def import_wav(source, destination, metadata=None):
     source = Path(source)
     before = file_sha256(source)
     with wave.open(str(source), "rb") as wav:
-        meta = _wave_metadata(wav, _metadata(metadata))
+        supplied, metadata_path, metadata_hash = _metadata_input(metadata)
+        meta = _wave_metadata(wav, supplied)
         axes = ("audio",) if wav.getnchannels() == 1 else tuple(f"audio{i+1}" for i in range(wav.getnchannels()))
         with SessionWriter(destination, meta, axes) as writer:
-            writer.add_attachment(source, "original-derived-pcm")
+            if writer.add_attachment(source, "original-derived-pcm")["sha256"] != before:
+                raise LabFormatError("WAV changed before parsing")
+            _attach_metadata(writer, metadata_path, metadata_hash)
             _append_wav(writer, wav)
             if file_sha256(source) != before:
                 raise LabFormatError("WAV changed while being imported")
@@ -154,7 +177,7 @@ def import_usb_bundle(directory, destination):
     physical_profile = ("safe", "medium", "high", "auto")[policy] if type(policy) is int and 0 <= policy < 4 else "unknown"
     extra = {
         "physical_profile": physical_profile, "nominal_rate_hz": None, "measured_rate_hz": None,
-        "source_kind": "usb_pcm", "signal_kind": "derived_audio", "units": "PCM16 counts", "timebase": "usb_output",
+        "source_kind": "usb_pcm", "signal_kind": "derived_audio", "units": "pcm16", "timebase": "usb_output",
         "source_gap_observability": "unavailable", "index_basis": "output_frame", "output_rate_hz": 48000,
         "usb_capture_evaluation": evaluated, "usb_acquisition_audit": audited,
         "usb_original_metadata": metadata, "usb_original_manifest": saved,
@@ -162,25 +185,16 @@ def import_usb_bundle(directory, destination):
         "firmware_identity": {"source_commit": base.get("firmware"), "elf_sha256": base.get("elf_sha256")},
         "physical_acceptance": "HOLD",
     }
-    # Source rate may be available as a checked observation. Do not substitute
-    # WAV rate or successful-read throughput if it is absent.
-    with (directory / "telemetry.jsonl").open("rb") as stream:
-        for _ in range(8000):
-            line = stream.readline(16385)
-            if not line:
-                break
-            if len(line) > 16384:
-                raise LabFormatError("telemetry row too large")
-            row = json.loads(line)
-            status = row.get("device", {})
-            rate = status.get("source_rate_millihz")
-            if row.get("phase") == "baseline" and type(rate) is int and rate > 0:
-                extra["measured_rate_hz"] = rate / 1000
-                break
+    # Only the existing source-window evaluator may establish the displayed
+    # measured source rate. Rejected/unvalidated rows remain in the originals.
+    checked_rate = base.get("source_rate_millihz")
+    if type(checked_rate) is int and checked_rate > 0:
+        extra["measured_rate_hz"] = checked_rate / 1000
+    coherent_generation = base.get("generation") is not None and base.get("boot_id") is not None
     wavpath = directory / "capture.wav"
-    if wavpath.is_file():
+    if wavpath.is_file() and coherent_generation:
         with wave.open(str(wavpath), "rb") as wav:
-            meta = _wave_metadata(wav, extra)
+            meta = _wave_metadata(wav, extra, usb_bundle=True)
             if wav.getnchannels() != 1 or wav.getframerate() != 48000:
                 raise LabFormatError("CM-009 bundle WAV must be 48 kHz mono PCM16")
             with SessionWriter(destination, meta, ("audio",)) as writer:
@@ -191,6 +205,7 @@ def import_usb_bundle(directory, destination):
                     raise LabFormatError("USB evidence changed during import")
     else:
         extra["evidence_only"] = True
+        extra["evidence_only_reason"] = "no WAV or no validated, coherent source generation; original files retained"
         with SessionWriter(destination, extra, ("audio",)) as writer:
             for path in sorted(directory.iterdir()):
                 writer.add_attachment(path, "original-usb-bundle")

@@ -160,7 +160,7 @@
     head.append(el("div",source.kind==="synthetic"?"SYNTHETIC FIXTURE · SOFTWARE ONLY":`${source.kind.toUpperCase()} · ${source.signal_kind.replaceAll("_"," ").toUpperCase()}`,"badge"+(source.kind==="synthetic"?" synthetic":"")),title);
     head.append(el("div",`${source.physical_profile||"Profile not declared"} · ${source.timebase} · ${source.basis}`,"card-meta"));
     const rates=el("div",null,"rate-row");
-    for(const[label,value]of[[source.kind==="synthetic"?"Declared synthetic rate":"Physical / declared source",source.source_rate_hz??source.nominal_source_rate_hz],["Analysis time grid",timing.analysis_rate_hz],["Audio output",source.audio_rate_hz]]){
+    for(const[label,value]of[[source.kind==="synthetic"?"Declared synthetic rate":"Physical / declared source",source.source_rate_hz??source.nominal_source_rate_hz],["Analysis time grid",timing.analysis_rate_hz],[view.derived?"Derived listening output":"Transport audio output",view.derived?.diagnostics?.output_rate_hz??source.audio_rate_hz]]){
       const rate=el("div");rate.append(el("span",label),el("strong",fmt(value)),el("em",value?"Hz":"not declared"));rates.append(rate);}
     head.append(rates);article.append(head);
     if(!data){article.append(el("p","Evidence-only recording: no sample analysis is available.","card-meta"));return article;}
@@ -190,7 +190,7 @@
       el("p",`Transient candidates: ${data.transients.length}; robust baseline: ${fmt(data.baseline.median_rms)} ${units} RMS.`,"muted"));
     if(data.transients.length)details.append(table(["Start s","End s","Peak RMS"],data.transients.slice(0,20).map(p=>[fmt(p.start_s??p.time_s),fmt(p.end_s),fmt(p.max_rms??p.rms)])));
     article.append(details);
-    if(view.derived){const box=el("div",null,"audio-section");box.append(el("h3","Derived listening copy"));const player=el("audio");player.controls=true;player.preload="none";player.src=artifactURL(view.derived.artifact_id);box.append(player,el("p","Playback is optional. This resampled audio is not recovered physical measurement."));article.append(box);}
+    if(view.derived){const box=el("div",null,"audio-section"),receipt=view.derived.diagnostics,counts=receipt.counts||{};box.append(el("h3",`Derived listening copy · ${fmt(receipt.output_rate_hz,0)} Hz PCM16`));const player=el("audio");player.controls=true;player.preload="none";player.src=artifactURL(view.derived.artifact_id);box.append(player,el("p",`${fmt(counts.invalid_output_silence_samples,0)} unsupported output frames encoded as silence · ${fmt(counts.interpolated_output_samples,0)} interpolation-influenced frames · ${fmt(counts.clipped_output_samples,0)} clipped frames.`),el("p","Playback is optional. This resampled audio is not recovered physical measurement."));article.append(box);}
     return article;
   }
   function syncControls(){
@@ -198,6 +198,7 @@
     $("axis").replaceChildren(...axes.map(a=>{const o=el("option",a.toUpperCase());o.value=a;return o;}));$("axis").value=currentAxis;
     const cfg=view.analysis.config||{};for(const[id,key]of[["window-length","nperseg"],["window","window"],["overlap","overlap"],["detrend","detrend"],["units","unit_mode"]])if(cfg[key]!==undefined)$(id).value=String(cfg[key]);
     $("start").value=view.selection.start_s??"";$("end").value=view.selection.end_s??"";$("open-path").value=view.path;
+    document.querySelector('label[for="full-scale"]').textContent=`PCM full scale (${view.metadata.units} recorded)`;
   }
   function render(){
     drawFunctions=[];$("empty").hidden=state.sessions.length>0;$("tools-panel").hidden=state.sessions.length===0;

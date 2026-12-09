@@ -207,6 +207,25 @@ class LabDSPTests(unittest.TestCase):
         self.assertEqual(r.diagnostics["input_waveform_declared_rate_hz"],48000)
         self.assertAlmostEqual(r.diagnostics["epochs"][0]["clock"]["rate_hz"],48000,places=7)
 
+    def test_imported_and_synthetic_audio_keep_physical_rate_separate(self):
+        t,x=self.signal(rate=48000,seconds=.05)
+        for source,timebase,signal in (("derived_pcm","audio_output","derived_audio"),
+                                       ("synthetic","synthetic","derived_audio"),
+                                       ("derived_pcm","audio_output",None)):
+            with self.subTest(source=source,timebase=timebase,signal=signal):
+                meta=self.meta(895.703)
+                meta.update(source_kind=source,timebase=timebase,units="pcm16",output_rate_hz=48000)
+                if signal is None:
+                    meta.pop("signal_kind")  # Older PCM import with explicit audio clock.
+                else:
+                    meta["signal_kind"]=signal
+                result=process_signal(t,x,metadata=meta)
+                self.assertEqual(result.diagnostics["input_waveform_declared_rate_hz"],48000)
+                self.assertEqual(result.diagnostics["physical_source_rate_hz"],895.703)
+                self.assertEqual(result.diagnostics["output_units"],"pcm16")
+                self.assertAlmostEqual(result.diagnostics["epochs"][0]["clock"]["drift_ppm"],0,places=7)
+                self.assertFalse(result.diagnostics["timebase_drift_is_physical_measurement"])
+
     def test_bounded_block_output_equals_materialized_output(self):
         t,x=self.signal(); cfg=DSPConfig(highpass_hz=0,output_rate_hz=8000)
         plan=prepare_signal(t,x,metadata=self.meta(),config=cfg); blocks=list(plan.iter_blocks(337))
@@ -223,6 +242,12 @@ class LabDSPTests(unittest.TestCase):
         np.testing.assert_array_equal(pcm,[-32768,32767,32767,-32768,0])
         self.assertEqual(d["clipped_output_samples"],2); self.assertEqual(d["invalid_output_silence_samples"],1)
         self.assertEqual(d["physical_samples_recovered"],0)
+
+    def test_two_hour_stream_bound_uses_time_not_maximum_rate(self):
+        with self.assertRaisesRegex(ValueError,"two hours"):
+            prepare_signal([0, .001, 7200.001], [0, 1, 0],
+                           source_indices=[0, 1, 7200001],
+                           metadata=self.meta())
 
     def test_malformed_input_and_expansion_bounds(self):
         t,x=self.signal(seconds=1)

@@ -2,6 +2,7 @@
 import cmath
 import json
 import math
+from types import SimpleNamespace
 import unittest
 
 try:
@@ -9,7 +10,7 @@ try:
 except ImportError:
     np = None
 
-from contactmic.lab_analysis import (AnalysisConfig, analyze_samples, compare_analyses,
+from contactmic.lab_analysis import (AnalysisConfig, analyze_recording, analyze_samples, compare_analyses,
                                     compare_events, harmonic_inspection, irregular_spectrum)
 from contactmic.lab_fixtures import FIXTURE_NAMES, fixture_data
 
@@ -216,6 +217,70 @@ class ScientificAnalysisTests(unittest.TestCase):
         self.assertGreater(axis["spectrum"]["resource_skipped_windows"], 0)
         self.assertLessEqual(len(axis["envelope"]), 100)
 
+
+    def test_final_positive_fft_bin_is_reported_with_correct_endpoint_scaling(self):
+        # Independent direct DFT oracle at both one-sided endpoints. The odd
+        # final bin has a negative-frequency partner; even Nyquist does not.
+        for n, fs in ((64, 1024), (63, 1008)):
+            with self.subTest(n=n):
+                k, amplitude = n // 2, 3.25
+                values = [amplitude * math.cos(2 * math.pi * k * i / n) for i in range(n)]
+                direct = sum(value * cmath.exp(-2j * math.pi * k * i / n)
+                             for i, value in enumerate(values))
+                factor = 1 if n % 2 == 0 else 2
+                expected_amplitude = factor * abs(direct) / n
+                report = self.analyze(values, fs,
+                    config=AnalysisConfig(nperseg=n, window="rectangular", detrend="none"))
+                peak = report["axes"]["z"]["peaks"][0]
+                self.assertEqual(peak["bin"], k)
+                self.assertAlmostEqual(peak["frequency_hz"], fs * k / n)
+                self.assertAlmostEqual(peak["amplitude_peak"], expected_amplitude, places=10)
+                self.assertTrue(peak["spectral_edge"])
+                self.assertEqual(peak["nyquist_bin"], n % 2 == 0)
+
+    def test_huge_finite_timestamps_refused_before_numeric_overflow(self):
+        for times in ([1e308] * 8, [-1e308, 1e308] * 4):
+            with self.subTest(times=times), np.errstate(all="raise"):
+                with self.assertRaisesRegex(ValueError, "numerical time envelope"):
+                    analyze_samples(times, np.ones(8), config=AnalysisConfig(nperseg=8))
+        with np.errstate(all="raise"), self.assertRaisesRegex(ValueError, "numerical time envelope"):
+            irregular_spectrum([-1e308, 0, 1, 1e308], [1, 2, 3, 4], [1])
+
+    def test_ordinary_unix_epoch_retains_finite_spectra_and_display(self):
+        relative = np.arange(2048) / 1024
+        times = 1800000000.0 + relative
+        report = analyze_samples(times, np.sin(2 * np.pi * 64 * relative))
+        self.assertEqual(report["timing"]["analysis_rate_hz"], 1024)
+        self.assertEqual(report["axes"]["z"]["peaks"][0]["frequency_hz"], 64)
+        json.dumps(report, allow_nan=False)
+
+    def test_reset_offsets_do_not_manufacture_cross_axis_vibration_correlation(self):
+        values = np.column_stack((np.r_[np.ones(256) * 10, np.ones(256) * 100],
+                                  np.r_[np.ones(256) * 20, np.ones(256) * 500]))
+        ids = np.r_[np.zeros(256, dtype=int), np.ones(256, dtype=int)]
+        report = self.analyze(values, axes=("x", "y"), segment_ids=ids)
+        correlation = report["cross_axis"]["x:y"]
+        self.assertIsNone(correlation["pearson_zero_lag"])
+        self.assertEqual(correlation["continuous_segments"], 2)
+        self.assertEqual(correlation["mean_rule"], "separate mean per contiguous segment")
+
+    def test_cross_axis_signal_survives_different_reset_biases(self):
+        signal = np.sin(2 * np.pi * np.arange(512) / 32)
+        bias = np.r_[np.zeros(256), np.ones(256) * 1000]
+        values = np.column_stack((signal + bias, -2 * signal + 3 * bias))
+        ids = np.r_[np.zeros(256, dtype=int), np.ones(256, dtype=int)]
+        report = self.analyze(values, axes=("x", "y"), segment_ids=ids)
+        self.assertAlmostEqual(report["cross_axis"]["x:y"]["pearson_zero_lag"], -1, places=12)
+
+    def test_index_reset_forces_signature_abstention(self):
+        values = np.sin(2 * np.pi * np.arange(2048) / 16)
+        indices = np.r_[np.arange(1024), np.arange(1024)]
+        report = self.analyze(values, source_indices=indices)
+        self.assertEqual(report["timing"]["index_resets"], 1)
+        self.assertEqual(report["axes"]["z"]["signature"]["hints"], [])
+        self.assertTrue(any("Discontinuities" in reason
+                            for reason in report["axes"]["z"]["signature"]["reasons"]))
+
     def test_json_output_contains_no_nan_or_numpy_objects(self):
         json.dumps(analyze_samples(**fixture_data("gaps")), allow_nan=False)
         json.dumps(self.analyze(np.ones(512)), allow_nan=False)
@@ -265,6 +330,82 @@ class ScientificAnalysisTests(unittest.TestCase):
         left = self.analyze(np.sin(np.arange(512)), metadata={"range_g": 2})
         right = self.analyze(np.sin(np.arange(512)), metadata={"range_g": 4})
         self.assertFalse(compare_analyses(left, right)["amplitudes_comparable"])
+
+    def test_recording_adapter_preserves_selection_identity_without_numeric_change(self):
+        data = fixture_data("tones", duration_s=1)
+        data["metadata"].update({
+            "original_file_sha256": "A7" * 32,
+            "original_file": "/operator/selection.cmlab",
+            "selection": {"start_s": 1.25, "end_s": 2.25},
+            "recording_status": "interrupted",
+            "firmware_identity": {"source_commit": "unknown", "elf_sha256": None},
+        })
+        reference = analyze_samples(**data)
+        result = analyze_recording(SimpleNamespace(**data))
+        provenance = result.pop("provenance")
+        self.assertEqual(result, reference)
+        self.assertEqual(provenance["recording_sha256"], "a7" * 32)
+        self.assertEqual(provenance["selection"], {"start_s": 1.25, "end_s": 2.25})
+        self.assertEqual(provenance["recording_status"], "interrupted")
+        self.assertEqual(provenance["source_identity"]["source_kind"], "synthetic")
+        self.assertEqual(provenance["source_identity"]["firmware_identity"]["source_commit"], "unknown")
+        self.assertEqual(provenance["binding"], "caller_declared_file_sha256")
+        data["metadata"]["selection"]["start_s"] = 100
+        data["metadata"]["firmware_identity"]["source_commit"] = "changed later"
+        self.assertEqual(provenance["selection"]["start_s"], 1.25)
+        self.assertEqual(provenance["source_identity"]["firmware_identity"]["source_commit"], "unknown")
+
+    def test_recording_adapter_keeps_in_memory_fixture_unbound(self):
+        result = analyze_recording(SimpleNamespace(**fixture_data("tones", duration_s=1)))
+        self.assertIsNone(result["provenance"]["recording_sha256"])
+        self.assertIsNone(result["provenance"]["recording_status"])
+        self.assertEqual(result["provenance"]["binding"], "unbound_in_memory_recording")
+        self.assertFalse(result["provenance"]["source_identity"]["fixture"]["physical_evidence"])
+
+    def test_recording_adapter_refuses_malformed_file_hash(self):
+        for malformed in (True, 0, "1234", "z" * 64):
+            with self.subTest(hash=malformed):
+                data = fixture_data("tones", duration_s=1)
+                data["metadata"]["original_file_sha256"] = malformed
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    analyze_recording(SimpleNamespace(**data))
+
+
+    def test_comparison_retains_both_file_selections_and_analysis_settings(self):
+        data_left = fixture_data("tones", duration_s=1)
+        data_right = fixture_data("tones", duration_s=1)
+        for data, digest, start in ((data_left, "11" * 32, 1), (data_right, "22" * 32, 3)):
+            data["metadata"].update({
+                "original_file_sha256": digest,
+                "selection": {"start_s": start, "end_s": start + 1},
+                "recording_status": "complete",
+            })
+        left = analyze_recording(SimpleNamespace(**data_left), AnalysisConfig(nperseg=128))
+        right = analyze_recording(SimpleNamespace(**data_right), AnalysisConfig(nperseg=256))
+        compared = compare_analyses(left, right)
+        for side, digest, nperseg, start in (("left", "11" * 32, 128, 1), ("right", "22" * 32, 256, 3)):
+            descriptor = compared["inputs"][side]
+            self.assertEqual(descriptor["provenance"]["recording_sha256"], digest)
+            self.assertEqual(descriptor["provenance"]["selection"]["start_s"], start)
+            self.assertEqual(descriptor["configuration"]["nperseg"], nperseg)
+            self.assertEqual(descriptor["analysis_version"], left["version"])
+            self.assertEqual(descriptor["source"]["kind"], "synthetic")
+        self.assertAlmostEqual(compared["axes"]["x"]["ac_rms_ratio"], 1.0)
+        self.assertEqual(compared["axes"]["x"]["spectral_comparison"], "unavailable or grids differ")
+        left["provenance"]["selection"]["start_s"] = 900
+        right["config"]["nperseg"] = 900
+        self.assertEqual(compared["inputs"]["left"]["provenance"]["selection"]["start_s"], 1)
+        self.assertEqual(compared["inputs"]["right"]["configuration"]["nperseg"], 256)
+        json.dumps(compared, allow_nan=False)
+
+    def test_array_comparison_does_not_invent_file_provenance(self):
+        left = self.analyze(np.sin(np.arange(512)))
+        right = self.analyze(2 * np.sin(np.arange(512)))
+        compared = compare_analyses(left, right)
+        self.assertAlmostEqual(compared["axes"]["z"]["ac_rms_ratio"], 2.0)
+        for descriptor in compared["inputs"].values():
+            self.assertIsNone(descriptor["provenance"]["recording_sha256"])
+            self.assertEqual(descriptor["provenance"]["binding"], "unbound_array_analysis")
 
 
 @unittest.skipIf(np is None, "optional lab dependency is not installed")

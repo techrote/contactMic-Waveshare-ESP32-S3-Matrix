@@ -45,6 +45,20 @@ This file is the retrieval map for agents working in this repository. Read it af
   integration test commands linked above. CM-009's isolated project commands are in
   its USB contract; do not reuse the BLE sdkconfig/build directory for USB.
 
+## CM-010 experimental laboratory
+
+- `docs/CM-010-LABORATORY.md`: issue #18 workflow, common raw/timing/provenance
+  contract, recoverable recording/import/export and held operator procedure.
+- `docs/CM-010-ACQUISITION-DSP.md`: executable timing lower bounds, documented
+  coherence/loss assumptions, host DSP and independent filter limits. No MEDIUM
+  waiver, alternative physical profile, firmware/default change or gate promotion.
+- `docs/CM-010-ANALYSIS.md`: units/calibration, irregular/gapped timing, numerical
+  methods, synthetic fixtures, comparison provenance and independent references.
+- `docs/CM-010-DESKTOP.md`: local offline application, explicit capture controls,
+  Windows launchers, derived listening receipts and desktop test boundaries.
+- `evidence/cm010/`: source-bound software/reference receipts and all-attempt
+  observations. These are distinct from CM-009 reported physical evidence.
+
 ## Programme
 
 `docs/programme/IMPLEMENTATION-PROGRAMME.md` defines logical task IDs, dependencies, parallel lanes and the acceptance sequence.

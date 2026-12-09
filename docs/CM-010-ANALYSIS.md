@@ -31,7 +31,7 @@ with open("synthetic-gaps-analysis.json", "x", encoding="utf-8") as output:
 Real recordings use the same `Recording` adapter after strict capture/import
 validation. The original attachment bytes and immutable `.cmlab` session remain
 the authority. Analysis reports are derived products, identified by
-`cm010.analysis.1`, their complete configuration and the export's source hashes.
+`cm010.analysis.4`, their complete configuration and the export's source hashes.
 An analysis report does not replace the raw recording or the physical evidence
 runner. Keep failed physical attempts and use distinct output names.
 
@@ -160,6 +160,10 @@ unweighted RMS. Coherent-gain peak amplitude is exact for a bin-centred tone;
 the stored multi-window quantity is the RMS across window peak amplitudes. It
 is not a broadband-noise amplitude or an off-bin correction.
 
+The final positive FFT bin is included in peak picking and marked `spectral_edge`.
+Even-length Nyquist bins are distinguished from odd-length final bins; their
+one-sided scaling remains different. Endpoint peaks retain sampling/alias ambiguity.
+
 The spectrogram contains admitted window centres, PSD columns, frequencies and
 segment IDs. Display column thinning is reported separately from the PSD
 estimator. By default the PSD uses all available windows; if the explicit work
@@ -202,9 +206,13 @@ their average and normalized pairwise correlations are returned. No resampling
 is used to make events seem more alike. Zero-variation pairs have null
 correlation, not fabricated perfect agreement.
 
-Cross-axis correlation likewise uses only simultaneous valid rows. Sequential
-single-axis captures require controlled repeated experiments and remain distinct
-recordings. The synthetic three-axis fixture is labelled as such.
+Cross-axis correlation uses only simultaneous valid rows, subtracting a separate
+mean within every contiguous segment before pooling covariance and energies.
+This prevents reset/gap-dependent static offsets from manufacturing vibration
+correlation. Constant segments contribute no variation; a zero-variation pair
+returns null. `mean_rule`, `continuous_segments` and contributing paired sample
+count make the statistic explicit. Sequential single-axis captures require
+controlled repeated experiments and remain distinct recordings. The synthetic three-axis fixture is labelled as such.
 
 Signature output always retains `label="unknown"` and
 `diagnostic_claim=false`. It can show interpretable *shape hints*: narrowband /
@@ -271,7 +279,11 @@ Default limits are two million loaded rows, twenty thousand contiguous segments,
 twenty thousand spectral windows, 1600 waveform/envelope display bins, 240
 spectrogram columns (also capped at 262144 frequency/column cells), 1000 transient
 markers, and 128 repeated-event markers. Skipped display/analysis work is counted;
-overlarge selections and excessive fragmentation fail explicitly. Long files can
+overlarge selections and excessive fragmentation fail explicitly. Timestamps
+outside +/-1e12 seconds fail before interval or midpoint arithmetic; this numerical
+input envelope admits ordinary Unix epochs and recording-relative time. Foreign
+epochs must be explicitly rebased with original provenance preserved, rather than
+silently repaired. Long files can
 be streamed or selected through the recording API. Array analysis is bounded by
 the chosen selection, not an unlimited streaming FFT. No test claims constant
 physical capture latency from these host limits.
@@ -279,3 +291,124 @@ physical capture latency from these host limits.
 No private raw physical recordings were supplied to this mission. Committed
 CM-009 reports are historical reported observations, not replayable physical
 waveforms. They remain unmodified, and all hardware gates stay HOLD.
+
+## Subsequent adversarial correction and repeated numerical verification
+
+The `cm010.analysis.2` follow-up includes final-bin/Nyquist peak detection,
+explicit finite-timestamp overflow refusal, segment-demeaned cross-axis
+correlation and index-reset signature abstention. Six additional regressions
+exercise direct-DFT endpoint amplitude, large finite timestamps, ordinary Unix
+epochs, false reset-offset correlation, opposite signals across reset biases,
+and signature abstention. This correction was first published while the executor
+was offline, then verified after it became available: **all 38 installed-package
+analysis tests passed** under Python 3.12.16 with NumPy 2.3.5 and isolated imports.
+The independently repeated SciPy 1.17.0 comparison passed all 21 cases. Maximum
+absolute PSD disagreement was `1.7763568394002505e-15` in the synthetic input's
+squared units per Hz. The 600,000-row synthetic case completed in 3.3724 seconds
+in this particular shared executor, with a 50 Hz peak error of
+`1.6697754290362354e-11` Hz and bounded plot output. This elapsed time is an
+observation of that run, not a performance or physical acquisition guarantee.
+
+The complete per-case receipt is `evidence/cm010/analysis-reference-002.json`;
+`evidence/cm010/analysis-installed-provenance-002.json` records the actual
+noneditable installation and source hashes. The tested analysis module SHA-256
+is `285c7c4a53529c4a9124d8f35afa499ce39d68dffc960d32f0ead3533d275d76`,
+from source commit `59a40439423c22312501945c500920d507813aff`. These receipts
+qualify the local analysis correction only. Parent integration and hosted CI
+must still qualify their own exact candidate; hardware remains HOLD. The
+original compact receipt 001 is preserved without rewriting its older identity.
+
+
+## Recording and selection provenance
+
+`analyze_recording` adds a `provenance` object to its numeric result. Loaded
+recordings carry the original `.cmlab` byte SHA-256, original path, selected time
+interval, completion/interruption status and available source identities. The
+SHA-256 must have exactly 64 hexadecimal digits; no hash is invented for an
+in-memory fixture. Nested provenance is copied so later user-interface edits
+cannot alter a result already computed. The adapter labels a supplied hash as
+caller-declared: it does not itself reopen the file or authenticate metadata.
+The report exporter must compare this hash with the actual source bytes it
+includes. An external or in-memory result without a hash remains explicitly
+unbound. This does not establish physical acquisition acceptance.
+
+The `cm010.analysis.3` correction changes this adapter only; all numerical
+analysis methods remain unchanged. The independent reference receipt 002
+continues to describe the exact prior analysis module hash. The installed
+analysis tests for revision 3 additionally check selected/interrupted-file
+provenance, detached nested metadata, unbound fixtures, invalid hash refusal and
+equality of numerical output with the direct array interface. All **41 tests
+passed** in the isolated noneditable Python 3.12.16 installation with NumPy
+2.3.5. The complete output and installed source hashes are retained in
+`evidence/cm010/analysis-tests-003.log` and
+`evidence/cm010/analysis-installed-provenance-003.json`.
+
+
+## Comparison input identities
+
+The `cm010.analysis.4` follow-up retains detached left/right input descriptors
+in `compare_analyses(...)["inputs"]`: analysis schema and version, complete
+analysis settings, source basis, and recording provenance with each selection.
+Array-only analyses are explicitly unbound and receive no invented file hash.
+Numeric comparisons retain their existing unit/basis compatibility checks. The
+comparison does not authenticate source data or establish physical acceptance;
+the exact referenced source recordings and settings must be retained for replay.
+
+Two focused regressions check distinct recording hashes/selections and FFT
+settings, nested-data detachment, and unbound array comparison with a known 2:1
+amplitude ratio. The executor became available before publication, and all
+**43 installed-package tests passed** with isolated imports in Python 3.12.16
+and NumPy 2.3.5. The full output and source hashes are
+`evidence/cm010/analysis-tests-004.log` and
+`evidence/cm010/analysis-installed-provenance-004.json`. The parent integration
+still needs its own exact-source hosted CI. The prior 41-test log and independent
+reference receipts remain attributable to their exact older source hashes,
+without being re-labelled for this revision.
+
+
+## Integrated recording, DSP, listening and report reference
+
+Run the complete, hardware-free reference from an installed laboratory package:
+
+```sh
+python -I tools/cm010_workflow_reference.py --output cm010-workflow-new-attempt
+```
+
+The new directory retains five labelled synthetic raw recordings, analysis and
+processing settings, a 48 kHz derived listening WAV with its exact support mask,
+and a deterministic report pair containing the original raw recording bytes.
+Every case outcome is retained in `receipt.json`, together with the actual
+installed module hashes, Python/NumPy versions and an artifact inventory. Existing
+output directories are refused. A failed case remains failed while independent
+cases continue. No device API is opened, and the reference needs no SciPy.
+
+The first executed integrated workflow passed all five cases with Python 3.12.16
+and NumPy 2.3.5. The exact installed integration module hashes are recorded in
+`evidence/cm010/workflow-reference-001.json` and
+`evidence/cm010/workflow-installed-provenance-001.json`. The tool was run from a
+noneditable installation built from a disposable copy of the parent source; its
+identity is the recorded module hashes, not an assumed clean Git commit.
+
+| Synthetic experiment | Observed result | Meaning and limit |
+| --- | --- | --- |
+| 64 Hz tone and axis alternative | X fundamental 8191.9512 counts; Y/X AC RMS 0.4999667 | Integer-rounded fixture truth is 8192 peak counts and 0.5 axis ratio; no physical calibration. |
+| High-pass, FIR and twofold interpolation | 7753.6134 output counts; independent transfer prediction differs by 8.19e-12 counts | Closed-form high-pass, independently generated Blackman/sinc FIR and exact twofold interpolation reference; 0.0625 s FIR lookahead is algorithmic only. |
+| Impulses | All three known sample times retained; same-rate bypass error zero; integrated-PSD energy error 2.33e-10 counts squared | Direct discrete energy and repeated-event checks; no contact impulse-response certification. |
+| Gaps and invalid rows | 17 missing intervals plus 5 invalid rows remain 22 unsupported derived frames | Zero measurement interpolation; derived physical source-loss count stays unknown. |
+| Synthetic clock drift | 1029.12 Hz fitted, 5000 ppm relative to nominal 1024 Hz | Timestamp/index consistency only; drift relative to the already declared measured fixture rate is zero. |
+| 2 kHz to 250 Hz downsampling | 129 taps refused at 28.256 dB conservative rejection; 257 taps accepted at 58.361 dB | Digital FIR criterion only. A deliberately unfiltered mathematical control aliases the 400 Hz input to 100 Hz at 4000.142 counts; the admitted path leaves 0.06285 counts at that frequency. |
+
+The selected tone's two report exports had identical SHA-256 and passed manifest
+verification. The original raw byte identity and selected interval remained
+bound to the report. The separate listening WAV had 143954 PCM16 output frames,
+including 6000 explicitly counted filter-boundary silence frames, zero clipping,
+zero requested gap interpolation and zero recovered physical samples. Its 48 kHz
+header is an output cadence; the fixture source is 1024 Hz and physical response
+remains unknown.
+
+The first package-install setup attempt failed with ENOSPC before any experiment
+case ran. The subsequent disposable-source install and the five-case run passed;
+`evidence/cm010/workflow-execution-attempts-001.json` retains both setup outcomes.
+These software experiments do not replace the physical MEDIUM, lifecycle,
+contact-response or native-device recording gates. Parent hosted CI must rerun
+the tool on its own final source identity.

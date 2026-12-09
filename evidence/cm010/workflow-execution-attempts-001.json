@@ -1,0 +1,31 @@
+{
+  "schema": "contactmic.lab.workflow-execution-attempts.v1",
+  "source": "observed local executor outcomes",
+  "attempts": [
+    {
+      "attempt": "setup-001",
+      "stage": "noneditable package installation before workflow execution",
+      "status": "failed",
+      "command": "python -m pip install --no-build-isolation --no-deps --no-cache-dir ./host",
+      "error": "[Errno 28] No space left on device while writing src/contactmic_host.egg-info/PKG-INFO",
+      "workflow_cases_executed": 0,
+      "physical_actions": 0,
+      "disposition": "retained; retry builds from a disposable /tmp source copy"
+    },
+    {
+      "attempt": "setup-002",
+      "stage": "noneditable package installation from a disposable source copy",
+      "status": "pass",
+      "source_copy": "/tmp/cm010-workflow-source",
+      "installed_provenance": "workflow-installed-provenance-001.json",
+      "execution": "python -I tools/cm010_workflow_reference.py --output /tmp/cm010-workflow-attempt001",
+      "workflow_cases_executed": 5,
+      "workflow_cases_passed": 5,
+      "workflow_status": "pass",
+      "receipt": "workflow-reference-001.json",
+      "physical_actions": 0
+    }
+  ],
+  "all_attempts_retained": true,
+  "physical_acceptance": "HOLD"
+}

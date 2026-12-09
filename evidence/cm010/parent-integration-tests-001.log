@@ -1,0 +1,12 @@
+test_adaptive_boundaries_and_capacity_refusal (__main__.EndToEndTests.test_adaptive_boundaries_and_capacity_refusal) ... ok
+test_host_packet_loss_duplicate_and_reordering (__main__.EndToEndTests.test_host_packet_loss_duplicate_and_reordering) ... ok
+test_loss_accounting_through_actual_firmware (__main__.EndToEndTests.test_loss_accounting_through_actual_firmware) ... ok
+test_modular_wrap_and_large_gap_resource_bound (__main__.EndToEndTests.test_modular_wrap_and_large_gap_resource_bound) ... ok
+test_reconnect_new_axis_range_rate_excludes_old_samples (__main__.EndToEndTests.test_reconnect_new_axis_range_rate_excludes_old_samples) ... ok
+test_resampler_continuity_from_real_packetizer (__main__.EndToEndTests.test_resampler_continuity_from_real_packetizer) ... ok
+test_slow_audio_sink_and_wav (__main__.EndToEndTests.test_slow_audio_sink_and_wav) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.011s
+
+OK

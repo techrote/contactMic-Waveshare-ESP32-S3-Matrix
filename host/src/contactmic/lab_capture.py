@@ -5,6 +5,7 @@ The raw archive never goes through the legacy 48 kHz listening resampler.
 """
 from __future__ import annotations
 import asyncio
+import hashlib
 from dataclasses import asdict
 import json
 import math
@@ -12,7 +13,7 @@ from pathlib import Path
 import time
 
 from .dsp import valid_rate
-from .lab_session import LabFormatError, SessionWriter, inspect_recording
+from .lab_session import file_sha256, LabFormatError, SessionWriter, inspect_recording
 from .protocol import decode_audio, decode_status, ProtocolError
 from .receiver import Receiver, ReceiverConfig, ReceiverError, discover, select_device
 from .stream import Diagnostics, StreamTracker
@@ -168,13 +169,16 @@ def import_ble_trace(source, destination, *, scenario=None, synthetic=False):
     source = Path(source)
     if source.stat().st_size > 128 * 1024 * 1024:
         raise LabFormatError("BLE trace exceeds the 128 MiB import envelope")
+    before_hash = file_sha256(source)
     selected_status = None
     # Determine axes before creating the archive. Subsequent sessions fail closed.
-    with source.open(encoding="utf-8") as stream:
-        for line in stream:
+    with source.open("rb") as stream:
+        for line in iter(lambda: stream.readline(16385), b""):
             if len(line) > 16384:
                 raise LabFormatError("trace line exceeds 16 KiB")
             row = json.loads(line)
+            if not isinstance(row, dict):
+                raise LabFormatError("trace rows must be objects")
             if scenario is not None and row.get("scenario") != scenario:
                 continue
             if row.get("scenario") is not None and not synthetic:
@@ -191,11 +195,14 @@ def import_ble_trace(source, destination, *, scenario=None, synthetic=False):
                               "scenario": scenario, "physical_recording_verified": False}
     pipeline = RawPipeline()
     with SessionWriter(destination, metadata, (axis,)) as writer:
-        writer.add_attachment(source, "original-ble-trace")
+        if writer.add_attachment(source, "original-ble-trace")["sha256"] != before_hash:
+            raise LabFormatError("trace changed before replay")
         observer = RawObserver(writer)
         seen_session = False
-        with source.open(encoding="utf-8") as stream:
-            for number, line in enumerate(stream, 1):
+        parsed_digest = hashlib.sha256()
+        with source.open("rb") as stream:
+            for number, line in enumerate(iter(lambda: stream.readline(16385), b""), 1):
+                parsed_digest.update(line)
                 if len(line) > 16384:
                     raise LabFormatError(f"trace line {number} exceeds 16 KiB")
                 row = json.loads(line)
@@ -212,6 +219,8 @@ def import_ble_trace(source, destination, *, scenario=None, synthetic=False):
                         raise LabFormatError("source changed during trace import")
                     seen_session = True
                 elif event == "audio":
+                    if not seen_session:
+                        raise LabFormatError("audio arrived before the selected session handshake")
                     raw = bytes.fromhex(row["audio"])
                     try:
                         frame = decode_audio(raw)
@@ -226,5 +235,7 @@ def import_ble_trace(source, destination, *, scenario=None, synthetic=False):
                     observer(raw, frame, pipeline.diagnostics.accepted_packets != before, selected_status)
                 else:
                     writer.add_event("trace_observation", {"line": number, "record": row})
+        if not seen_session or parsed_digest.hexdigest() != before_hash or file_sha256(source) != before_hash:
+            raise LabFormatError("trace changed during replay")
         writer.add_event("replay_diagnostics", asdict(pipeline.diagnostics))
     return writer.path

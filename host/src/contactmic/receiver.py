@@ -102,6 +102,7 @@ class PacketIngress:
         self.active = True
         self.wake_pending = False
         self.dropped = 0
+        self.shutdown_discarded = 0
         self.invalid = 0
 
     def submit(self, data) -> None:
@@ -136,6 +137,7 @@ class PacketIngress:
     def close(self) -> None:
         with self.lock:
             self.active = False
+            self.shutdown_discarded += len(self.queue)
             self.queue.clear()
         self.event.set()
 
@@ -178,6 +180,7 @@ class Receiver:
         result = {"host": asdict(self.pipeline.diagnostics), "clipped_samples": self.pipeline.clipped_samples}
         if self.ingress:
             result["host"]["callback_queue_drops"] = self.ingress.dropped
+            result["host"]["shutdown_discarded_packets"] = self.ingress.shutdown_discarded
             result["host"]["invalid_frames"] += self.ingress.invalid
         if self.status:
             firmware = result["firmware"] = asdict(self.status)

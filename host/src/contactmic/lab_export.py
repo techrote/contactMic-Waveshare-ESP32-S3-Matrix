@@ -30,8 +30,19 @@ def export_report(recording_path, destination, *, analysis=None, settings=None,
     source, target = Path(recording_path).resolve(), Path(destination).resolve()
     if source == target:
         raise LabFormatError("export must not replace its raw recording")
-    verified = verify_recording(source, allow_incomplete=allow_incomplete)
     source_hash = file_sha256(source)
+    verified = verify_recording(source, allow_incomplete=allow_incomplete)
+    if file_sha256(source) != source_hash:
+        raise LabFormatError("source changed while verifying export identity")
+    if analysis is not None and not isinstance(analysis, dict):
+        raise LabFormatError("analysis must be an object")
+    provenance = (analysis or {}).get("provenance", {})
+    if not isinstance(provenance, dict):
+        raise LabFormatError("analysis provenance must be an object")
+    analysis_hash = provenance.get("recording_sha256")
+    if analysis_hash is not None and analysis_hash != source_hash:
+        raise LabFormatError("analysis belongs to a different recording hash")
+    analysis_binding = "matched_source_sha256" if analysis_hash else "unbound_external" if analysis else "no_analysis"
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         raise FileExistsError(target)
@@ -56,7 +67,8 @@ def export_report(recording_path, destination, *, analysis=None, settings=None,
             receipt = {"schema": "contactmic.lab.export.v1", "host_version": __version__,
                        "source_sha256": source_hash, "recording": verified,
                        "physical_acceptance": "HOLD", "source_type": verified["metadata"]["source_kind"],
-                       "analysis_is_derived": True,
+                       "analysis_is_derived": True, "analysis_binding": analysis_binding,
+                       "analysis_selection": provenance.get("selection"),
                        "limits": "source/output rates, calibration basis, missing intervals and incomplete verdicts are retained"}
             add_bytes(archive, "receipt.json", _json(receipt))
             add_bytes(archive, "analysis.json", _json(analysis or {}))

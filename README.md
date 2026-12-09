@@ -31,6 +31,27 @@ Approximate observed DRDY high windows are shorter than measured read durations
 in medium/high. No sustained or meaningful ordinary-microphone acceptance is
 claimed, and no qualified USB production default has been selected.
 
+## Experimental vibration laboratory (CM-010)
+
+The [CM-010 laboratory](docs/CM-010-LABORATORY.md) adds an offline desktop/CLI,
+transactional raw recordings, time-aware analysis, labelled listening exports and
+source-bound reproducible reports. It starts without hardware and requires an
+explicit choice to create a synthetic fixture or access a device. Firmware defaults
+and all physical gates above remain unchanged; MEDIUM acquisition remains blocked.
+
+```sh
+python -m pip install './host[lab]'
+contactmic-lab demo synthetic-tones.cmlab --fixture tones --duration 8
+contactmic-lab --open synthetic-tones.cmlab
+```
+
+On Windows, use the source setup/launcher or the scoped CI evaluator's
+`START-LAB.cmd`. See [desktop instructions](docs/CM-010-DESKTOP.md),
+[analysis and units](docs/CM-010-ANALYSIS.md), and
+[acquisition/DSP evidence](docs/CM-010-ACQUISITION-DSP.md).
+All demonstrations are synthetic unless an identified recording is explicitly
+imported or captured. 48 kHz remains an audio output rate, not sensor bandwidth.
+
 ## USB software and preflight entry point
 
 Build from an activated ESP-IDF v5.5.5 shell:
