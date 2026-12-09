@@ -86,3 +86,37 @@ They verify known file bytes and SHA-256 values, offsets, malformed/missing
 inputs, path containment, source mutation, USB-radio rejection and failure
 before publication. Real firmware jobs separately qualify collection
 against the exact ESP-IDF build outputs.
+
+## Container ownership qualification
+
+CI run `48193287841`, BLE job `147926416167`, at source
+`9dfe3a635eedc3b1bc9d68347338dd43ec5b728c` compiled the firmware and then
+failed artifact collection. The configure log had already reported Git's
+"dubious ownership" rejection for the checked-out workspace. Checkout had
+written its safe-directory setting into a temporary HOME configuration,
+which was not inherited by the later build command. This is observed log
+evidence, not an inferred firmware timing failure.
+
+Firmware build jobs therefore need explicit trust for their exact checked-out
+workspace before configuration, so CMake can determine source revision. A
+collector-only fix after compilation would not repair an unknown revision
+already compiled into the USB image. The build workflow must supply this narrow setting before CMake; it must
+not trust arbitrary directories.
+
+For its own identity queries, the collector resets the safe-directory list
+for that command and admits only the canonical repository already selected
+by its checkout, matched IDF environment, or pinned TinyUSB build checkout.
+It writes no global Git configuration and retains all clean-source and pin
+checks. Failures include bounded command arguments, exit/timeout details and
+stderr/stdout excerpts so the affected repository is inspectable.
+
+Eleven local collector tests passed after this correction, including an
+actual Git ownership negative control using the mechanism in Git's upstream
+[safe-directory tests](https://github.com/git/git/blob/v2.43.0/t/t0033-safe-directory.sh).
+The control fails without trust, succeeds only for the scoped invocation,
+continues to fail afterwards without that invocation, and still reports
+modified tracked source as dirty. Command-scoped trust and an empty list
+reset follow Git's
+[documented safe-directory semantics](https://github.com/git/git/blob/v2.43.0/Documentation/config/safe.txt).
+The next exact-source firmware CI remains the qualification of real build
+collection; these local tests do not replace it.

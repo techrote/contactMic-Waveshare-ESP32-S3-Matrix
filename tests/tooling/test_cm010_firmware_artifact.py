@@ -4,7 +4,10 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -168,6 +171,61 @@ class FirmwareArtifactTests(unittest.TestCase):
         entry["source"].write_bytes(b"changed")
         with self.assertRaisesRegex(collector.ArtifactError, "changed since validation"):
             collector._copy_verified(entry, self.root / "copy.bin")
+
+    def test_identity_failure_names_repository_and_bounds_diagnostics(self):
+        args = ["git", "-C", str(self.root), "status", "--porcelain=v1"]
+        failure = subprocess.CalledProcessError(128, args, output="output" * 1000,
+            stderr="fatal: detected dubious ownership\n" + "detail" * 2000)
+        with mock.patch.object(collector.subprocess, "run", side_effect=failure):
+            with self.assertRaises(collector.ArtifactError) as caught:
+                collector._command(args)
+        message = str(caught.exception)
+        self.assertIn(str(self.root), message)
+        self.assertIn("exit 128", message)
+        self.assertIn("dubious ownership", message)
+        self.assertIn("truncated", message)
+        self.assertLess(len(message), 5000)
+
+    def test_identity_timeout_and_unavailable_command_are_distinct(self):
+        for failure, phrase in ((subprocess.TimeoutExpired(["git"], 30, stderr=b"timed out"), "timed out"),
+                                (FileNotFoundError("missing fixture executable"), "unavailable")):
+            with self.subTest(phrase=phrase), mock.patch.object(collector.subprocess, "run", side_effect=failure):
+                with self.assertRaisesRegex(collector.ArtifactError, phrase):
+                    collector._command(["git", "--version"])
+
+    @unittest.skipUnless(shutil.which("git"), "Git needed for real ownership-boundary regression")
+    def test_scoped_git_trust_resolves_owner_mismatch_but_preserves_dirty_check(self):
+        # Same negative-control mechanism used by Git's t0033-safe-directory.sh.
+        prefix = ["git", "-c", "safe.directory=", "-c", f"safe.directory={self.root}",
+                  "-C", str(self.root)]
+        subprocess.run(prefix + ["init", "-q"], check=True, capture_output=True)
+        tracked = self.root / "tracked.txt"
+        tracked.write_bytes(b"committed fixture\n")
+        subprocess.run(prefix + ["add", "tracked.txt"], check=True, capture_output=True)
+        subprocess.run(prefix + ["-c", "user.name=CM010 fixture", "-c",
+                                "user.email=cm010-fixture@example.invalid", "commit", "-qm", "fixture"],
+                       check=True, capture_output=True)
+        environment = {key: value for key, value in os.environ.items()
+                       if not key.startswith("GIT_CONFIG_") and key not in
+                       {"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_TEST_ASSUME_DIFFERENT_OWNER"}}
+        environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                           GIT_TEST_ASSUME_DIFFERENT_OWNER="1")
+        with mock.patch.dict(os.environ, environment, clear=True):
+            rejected = subprocess.run(["git", "-C", str(self.root), "status", "--porcelain=v1"],
+                                      capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("dubious ownership", rejected.stderr)
+            identity = collector._git_identity(self.root)
+            self.assertTrue(identity["tracked_clean"])
+            self.assertEqual(len(identity["head"]), 40)
+            still_untrusted = subprocess.run(["git", "-C", str(self.root), "status", "--porcelain=v1"],
+                                             capture_output=True, text=True)
+            self.assertNotEqual(still_untrusted.returncode, 0)  # No persistent/global trust was written.
+            tracked.write_bytes(b"changed after commit\n")
+            changed = collector._git_identity(self.root)
+            self.assertFalse(changed["tracked_clean"])
+            self.assertIn("tracked.txt", changed["tracked_status"])
+            self.assertEqual(changed["head"], identity["head"])
 
 
 if __name__ == "__main__":
