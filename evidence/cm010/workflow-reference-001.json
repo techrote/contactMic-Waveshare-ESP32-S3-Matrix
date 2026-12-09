@@ -1,0 +1,213 @@
+{
+  "all_attempts_retained": true,
+  "analysis_version": "cm010.analysis.4",
+  "artifacts": {
+    "SYNTHETIC-derived-listening.wav": {
+      "bytes": 287952,
+      "sha256": "4b3ef36142bc79edd203d1325b8a2223cde87c0e17ede408b7e75eacb5151d77"
+    },
+    "SYNTHETIC-derived-listening.wav.json": {
+      "bytes": 23071,
+      "sha256": "d03ef2b5fe1b31f58cc930dac6ec14731524d3c5e1dc548f5cde8e0d4a4c41b7"
+    },
+    "SYNTHETIC-derived-listening.wav.mask.jsonl": {
+      "bytes": 207,
+      "sha256": "244b85365d4a8ede04006b08257c073cde04877d0ef8f83c30b93bd422249347"
+    },
+    "downsample-analysis.json": {
+      "bytes": 197085,
+      "sha256": "1831f74f9a97a6121710daa1dfe89bc356a0098cbd04d289baee83fe9a36defe"
+    },
+    "drift-analysis.json": {
+      "bytes": 900078,
+      "sha256": "d897ceec5177a18d1ab061a2e5f3954e17de496262a46a2d6c8a563540057e27"
+    },
+    "gap-analysis.json": {
+      "bytes": 857460,
+      "sha256": "e5fcb2b8829092503532a53167c240bbc2dc6e0244e36a202debfd6ca4d62078"
+    },
+    "impulse-analysis.json": {
+      "bytes": 1181478,
+      "sha256": "e48b60df79d02fc17dc6551cf102c74683df9eb42a4b4c8786b7ffb1a318d39a"
+    },
+    "synthetic-downsample.cmlab": {
+      "bytes": 262144,
+      "sha256": "865805134f9eb32611d87390d27cb6e43b27c0221a4bca6ebd2fd87d1b09e3a3"
+    },
+    "synthetic-drift.cmlab": {
+      "bytes": 217088,
+      "sha256": "bbfbe2518c3a8aeb887accbdbb4c31ed42d651af9540054e5cf3886186eab6ba"
+    },
+    "synthetic-gaps.cmlab": {
+      "bytes": 212992,
+      "sha256": "9bb86f70e347624b3aee4f2e2023a629c44ba36c3790c26ef681d4a479acf81a"
+    },
+    "synthetic-impulses.cmlab": {
+      "bytes": 217088,
+      "sha256": "3e30d6dec4024076883f6221356a35ddc78d05e43807583fb3fa1d05537cfeef"
+    },
+    "synthetic-tones.cmlab": {
+      "bytes": 217088,
+      "sha256": "c326c272d0e57902d418170919b3d6c8bfc93475014abfbb5ad0fa1029c1bc8c"
+    },
+    "tone-analysis.json": {
+      "bytes": 746245,
+      "sha256": "7c71f4cbf9766897e8a95260a34a59b0e703e69eee073fc2f1cf0bc53a640c08"
+    },
+    "tone-report-a.zip": {
+      "bytes": 115721,
+      "sha256": "8597290ccc44c7a550e7830a805f1cd495a74fdbc3ad247fc5245054d6e1231b"
+    },
+    "tone-report-b.zip": {
+      "bytes": 115721,
+      "sha256": "8597290ccc44c7a550e7830a805f1cd495a74fdbc3ad247fc5245054d6e1231b"
+    }
+  },
+  "cases": [
+    {
+      "absolute_processing_error_counts": 8.185452315956354e-12,
+      "algorithmic_fir_lookahead_s": 0.0625,
+      "deterministic_report_sha256": "8597290ccc44c7a550e7830a805f1cd495a74fdbc3ad247fc5245054d6e1231b",
+      "ground_truth": {
+        "frequency_hz": 64,
+        "primary_peak_counts": 8192,
+        "y_over_x": 0.5
+      },
+      "independent_expected_peak_counts": 7753.613361974782,
+      "listening_counts": {
+        "clipped_output_samples": 0,
+        "interpolated_output_samples": 0,
+        "invalid_output_silence_samples": 6000,
+        "pcm_samples": 143954,
+        "physical_samples_recovered": 0
+      },
+      "listening_output_rate_hz": 48000,
+      "listening_verified": true,
+      "name": "tone_axis_filter_recording_report",
+      "observed_y_over_x_ac_rms": 0.49996674283151876,
+      "physical_bandwidth_hz": null,
+      "physical_latency_s": null,
+      "processed_grid_rate_hz": 2048,
+      "processed_peak_counts": 7753.61336197479,
+      "raw_peak_counts": 8191.9512229618185,
+      "raw_sha256": "c326c272d0e57902d418170919b3d6c8bfc93475014abfbb5ad0fa1029c1bc8c",
+      "raw_unchanged": true,
+      "report_verification": {
+        "files": 6,
+        "integrity": "verified",
+        "physical_acceptance": "HOLD",
+        "schema": "contactmic.lab.export-verification.v1"
+      },
+      "selected_source_rows": 3072,
+      "source_rate_hz": 1024,
+      "status": "pass",
+      "tolerance_counts": 1.5,
+      "units": "nominal raw counts; derived signal retains counts before explicit PCM16 conversion"
+    },
+    {
+      "accepted_repeated_events": 3,
+      "ground_truth_marker_times_s": [
+        0.7998046875,
+        2.0,
+        3.2001953125
+      ],
+      "independent_mean_square_counts_squared": 1608164.0625,
+      "name": "known_impulses",
+      "observed_marker_times_s": [
+        0.7998046875,
+        2.0,
+        3.2001953125
+      ],
+      "physical_bandwidth_hz": null,
+      "psd_integrated_energy_error_counts_squared": 2.3283064365386963e-10,
+      "raw_sha256": "3e30d6dec4024076883f6221356a35ddc78d05e43807583fb3fa1d05537cfeef",
+      "same_rate_bypass_max_error_counts": 0,
+      "status": "pass",
+      "units": "counts"
+    },
+    {
+      "derived_invalid_output_frames": 22,
+      "derived_source_missing_intervals": null,
+      "derived_valid_mask_sha256": "5179b2ba882c407ee3f12a806cf366fb7cc10d3ea936900b5a1a9ac8b90b39c4",
+      "ground_truth_invalid_rows": 5,
+      "ground_truth_missing_intervals": 17,
+      "interpolated_measurements": 0,
+      "name": "gaps_and_invalid_rows",
+      "observed_missing_intervals": 17,
+      "physical_bandwidth_hz": null,
+      "raw_sha256": "9bb86f70e347624b3aee4f2e2023a629c44ba36c3790c26ef681d4a479acf81a",
+      "status": "pass",
+      "units": "counts"
+    },
+    {
+      "fitted_timestamp_rate_hz": 1029.12,
+      "ground_truth_timestamp_rate_hz": 1029.12,
+      "injected_nominal_drift_ppm": 5000,
+      "name": "synthetic_clock_drift",
+      "nominal_fixture_rate_hz": 1024,
+      "observed_relative_to_nominal_ppm": 4999.999999999894,
+      "physical_bandwidth_hz": null,
+      "physical_sensor_drift_measured": false,
+      "raw_sha256": "bbfbe2518c3a8aeb887accbdbb4c31ed42d651af9540054e5cf3886186eab6ba",
+      "relative_to_declared_measured_rate_ppm": 0.0,
+      "status": "pass",
+      "units": "counts"
+    },
+    {
+      "alias_hz_without_filter": 100,
+      "alias_tolerance_counts": 2,
+      "attempts": [
+        {
+          "conservative_rejection_db": 28.256190102692948,
+          "expected": "refused",
+          "fir_taps": 129,
+          "observed": "refused",
+          "reason": "configured FIR has insufficient anti-alias rejection; increase fir_taps or lower lowpass_hz"
+        },
+        {
+          "conservative_rejection_db": 58.36081150957881,
+          "expected": "accepted",
+          "fir_taps": 257,
+          "observed": "accepted"
+        }
+      ],
+      "attenuation_scope": "digital FIR and synthetic input only; no physical sensor anti-alias certification",
+      "derived_output_rate_hz": 250,
+      "filtered_alias_peak_counts": 0.06284938013205794,
+      "ground_truth_pass_hz": 50,
+      "ground_truth_stop_hz": 400,
+      "independent_expected_pass_counts": 2000.0336604833537,
+      "input_rate_hz": 2000,
+      "name": "downsample_filter_tradeoff",
+      "negative_control_scope": "mathematical decimation only; not an admitted application path",
+      "negative_control_unfiltered_alias_peak_counts": 4000.141623543351,
+      "observed_pass_peak_counts": 2000.0336604933486,
+      "pass_tolerance_counts": 2,
+      "physical_bandwidth_hz": null,
+      "raw_sha256": "865805134f9eb32611d87390d27cb6e43b27c0221a4bca6ebd2fd87d1b09e3a3",
+      "status": "pass",
+      "units": "counts"
+    }
+  ],
+  "created_utc": "2026-12-08T23:55:13.449045+00:00",
+  "dsp_version": "cm010-dsp-1",
+  "numpy": "2.3.5",
+  "physical_acceptance": "HOLD",
+  "physical_response": "unknown; no sensor, contact, USB or BLE hardware operated",
+  "python": "3.12.16",
+  "rate_boundary": "48 kHz listening is derived output cadence, not a physical source-rate or bandwidth claim",
+  "reference_script_sha256": "4e61583e7c41d93263326a1d8b4118ca5cb242449aecf9b7bd31f58d2e4de649",
+  "reference_version": "cm010.workflow-reference.1",
+  "reported_ci_commit": null,
+  "schema": "contactmic.lab.workflow-reference.v1",
+  "source": "explicit synthetic numerical workflow",
+  "source_sha256": {
+    "contactmic.lab_analysis": "24a5c8359e9fce054ae1d90e1f465aa437b62c40865b80a509a1d4b586af5857",
+    "contactmic.lab_dsp": "1a4460af8855335b6b460b8afb7825caf0182121a26bbe523e3214cad09ae3c1",
+    "contactmic.lab_export": "4051bbcc27288acc579672e0b9f86f3d98607c00ac93aaf987101aeaa0f52a70",
+    "contactmic.lab_fixtures": "3e7d01bb36920cb5cf0fa55d5fac67e630c486df895553ff193db8f63bf5fc8b",
+    "contactmic.lab_listening": "8db04c7979cb2b8a09bed9ca2ce2bd5e3658bb30aa8f0293193767807ee43c37",
+    "contactmic.lab_session": "5ff3ebd09accd1159f094cde3c3fc43d9b5f3803cb5d44cebf928a40e75cc4b4"
+  },
+  "status": "pass"
+}

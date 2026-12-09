@@ -102,6 +102,7 @@ class PacketIngress:
         self.active = True
         self.wake_pending = False
         self.dropped = 0
+        self.shutdown_discarded = 0
         self.invalid = 0
 
     def submit(self, data) -> None:
@@ -136,6 +137,7 @@ class PacketIngress:
     def close(self) -> None:
         with self.lock:
             self.active = False
+            self.shutdown_discarded += len(self.queue)
             self.queue.clear()
         self.event.set()
 
@@ -178,6 +180,7 @@ class Receiver:
         result = {"host": asdict(self.pipeline.diagnostics), "clipped_samples": self.pipeline.clipped_samples}
         if self.ingress:
             result["host"]["callback_queue_drops"] = self.ingress.dropped
+            result["host"]["shutdown_discarded_packets"] = self.ingress.shutdown_discarded
             result["host"]["invalid_frames"] += self.ingress.invalid
         if self.status:
             firmware = result["firmware"] = asdict(self.status)
@@ -201,7 +204,8 @@ class Receiver:
             result["cleanup_errors"] = self.cleanup_errors.copy()
         return result
 
-    async def run(self, device, *, sink=None, client_factory=None, report: Callable[[dict], None] | None = None) -> dict:
+    async def run(self, device, *, sink=None, client_factory=None, report: Callable[[dict], None] | None = None,
+                  packet_observer=None) -> dict:
         if self._running:
             raise ReceiverError("This receiver already owns an active connection")
         self._running = True
@@ -246,11 +250,18 @@ class Receiver:
                 frame = decode_audio(data)
             except ProtocolError:
                 self.pipeline.diagnostics.invalid_frames += 1
+                if packet_observer is not None:
+                    packet_observer(bytes(data), None, False, session)
                 return
             if session is None or frame.rate_millihz != session.rate_millihz or frame.descriptor != session.descriptor:
+                if packet_observer is not None:
+                    packet_observer(bytes(data), frame, False, session)
                 raise ReceiverError("Audio metadata differs from the prepared session; reconnect required")
             accepted = self.pipeline.diagnostics.accepted_packets
             values = self.pipeline.process(frame)
+            if packet_observer is not None:
+                # Joined worker owns recording I/O; notification callback remains bounded.
+                packet_observer(bytes(data), frame, self.pipeline.diagnostics.accepted_packets != accepted, session)
             if self.pipeline.diagnostics.accepted_packets != accepted:
                 self.last_valid_packet = time.monotonic()
             if sink is not None and values:

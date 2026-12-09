@@ -1,0 +1,27 @@
+# CM-010 Windows x64 / Python 3.11 evaluator. Runtime versions observed in
+# exact-head CI run 48186079443; build tools explicitly pinned. The full
+# resolved freeze and artifact hashes accompany each built evaluator.
+numpy==2.3.5
+bleak==3.1.0
+sounddevice==0.5.6
+pyserial==3.5
+cffi==2.1.1
+pycparser==3.12
+typing_extensions==4.16.0
+winrt-runtime==4.2.1
+winrt-windows-devices-bluetooth==4!10.0.28000.2957
+winrt-windows-devices-bluetooth-advertisement==4!10.0.28000.2957
+winrt-windows-devices-bluetooth-genericattributeprofile==4!10.0.28000.2957
+winrt-windows-devices-enumeration==4!10.0.28000.2957
+winrt-windows-devices-radios==4!10.0.28000.2957
+winrt-windows-foundation==4!10.0.28000.2957
+winrt-windows-foundation-collections==4!10.0.28000.2957
+winrt-windows-storage-streams==4!10.0.28000.2957
+PyInstaller==6.16.0
+pyinstaller-hooks-contrib==2025.9
+altgraph==0.17.4
+packaging==25.0
+pefile==2023.2.7
+pywin32-ctypes==0.2.3
+setuptools==80.9.0
+wheel==0.45.1

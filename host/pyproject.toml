@@ -5,20 +5,27 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "contactmic-host"
 dynamic = ["version"]
-description = "Custom BLE receiver and 48 kHz host audio bridge for ContactMic"
+description = "ContactMic raw recording, vibration laboratory and optional audio transports"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+lab = ["numpy==2.3.5"]
 ble = ["bleak>=1.1,<4"]
 audio = ["sounddevice>=0.5,<1"]
+usb = ["sounddevice>=0.5,<1", "pyserial>=3.5,<4"]
 
 [project.scripts]
+contactmic-lab = "contactmic.lab_cli:main"
 contactmic = "contactmic.cli:main"
+contactmic-usb-qualify = "contactmic.usb_qualification:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.dynamic]
 version = {attr = "contactmic.__version__"}
+
+[tool.setuptools.package-data]
+contactmic = ["lab_assets/*.html", "lab_assets/*.css", "lab_assets/*.js"]

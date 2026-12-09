@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContactMic · Vibration laboratory</title>
+<link rel="stylesheet" href="/lab.css"><script src="/lab.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+<div class="brand"><span class="brand-mark" aria-hidden="true">◉</span><div><h1>ContactMic</h1><p>Vibration laboratory</p></div></div>
+<div class="header-status"><span class="pill hold">EXPERIMENTAL · HOLD</span><span id="connection" class="connection">Connecting locally…</span></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+<section class="section">
+<div class="eyebrow">01 / SOURCE</div><h2>Open a recording</h2>
+<p class="muted">Native samples, timestamps, indices and original attachments remain together in a <code>.cmlab</code> session.</p>
+<label for="open-path">Recording path on this computer</label><input id="open-path" type="text" placeholder="C:\ContactMic\recording.cmlab" spellcheck="false">
+<label class="check"><input id="allow-incomplete" type="checkbox"> Inspect an interrupted recording</label>
+<button id="open" class="primary" type="button">Open session</button>
+<details class="demo-box">
+<summary>Synthetic test bench</summary><p class="muted">Explicit software fixtures. These contain no board observations.</p>
+<label for="fixture">Ground-truth pattern</label><select id="fixture">
+<option value="tones">Known tones</option><option value="impulses">Impulses</option>
+<option value="chirp">Frequency sweep</option><option value="machinery">Periodic harmonics</option>
+<option value="taps">Damped taps</option><option value="scrape">Scrape-like texture</option>
+<option value="gaps">Missing intervals</option><option value="drift">Clock drift</option>
+<option value="clipping">Saturation</option><option value="reset">Clock reset</option>
+<option value="irregular">Irregular timing</option><option value="alias">Aliasing control</option>
+</select>
+<div class="field-row"><div><label for="demo-duration">Seconds</label><input id="demo-duration" type="number" value="8" min="0.1" max="120" step="0.1"></div><div><label for="demo-rate">Synthetic Hz</label><input id="demo-rate" type="number" value="1024" min="100" max="8000"></div></div>
+<button id="demo" type="button">Create synthetic recording</button>
+</details>
+<details class="demo-box"><summary>Import a CM-009 evidence bundle</summary>
+<label for="usb-bundle">Original bundle directory</label><input id="usb-bundle" type="text" spellcheck="false" placeholder="C:\ContactMic\usb-attempt">
+<p class="hint">Retains failed attempts and original bytes. USB PCM remains derived audio; source gaps need CDC evidence.</p>
+<button id="import-usb" type="button">Import USB evidence</button></details>
+</section>
+<section class="section">
+<div class="eyebrow">02 / ANALYSIS</div>
+<label for="active-session">Active recording</label><select id="active-session"><option value="">No session open</option></select>
+<div class="field-row"><div><label for="axis">Axis</label><select id="axis"><option value="z">Z</option></select></div><div><label for="units">Value basis</label><select id="units"><option value="native">Recorded units</option><option value="nominal_g">Nominal g (uncalibrated)</option><option value="calibrated">Calibration metadata</option></select></div></div>
+<div class="field-row"><div><label for="window-length">FFT samples</label><select id="window-length"><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select></div><div><label for="window">Window</label><select id="window"><option value="hann">Hann</option><option value="rectangular">Rectangular</option></select></div></div>
+<div class="field-row"><div><label for="overlap">Overlap</label><select id="overlap"><option value="0">0%</option><option value="0.5" selected>50%</option><option value="0.75">75%</option></select></div><div><label for="detrend">Spectral DC</label><select id="detrend"><option value="constant">Remove mean</option><option value="none">Retain DC</option></select></div></div>
+<label>Time selection (seconds)</label><div class="field-row"><div><label for="start" class="sr-only">Start seconds</label><input id="start" type="number" placeholder="Start" step="0.001"></div><div><label for="end" class="sr-only">End seconds</label><input id="end" type="number" placeholder="End" step="0.001"></div></div>
+<p class="hint">Drag on the active waveform to select a region. Missing samples remain gaps.</p>
+<div class="button-row"><button id="analyze" class="primary" type="button">Analyze selection</button><button id="full" type="button">Full span</button></div>
+<button id="compare" type="button">Compare both recordings</button>
+</section>
+<section class="section">
+<details id="listening-controls"><summary>Derived listening audio</summary>
+<p class="hint">Uses recorded native values. Changing analysis display units does not change the listening input scale.</p>
+<p class="muted">Optional filtered/resampled listening copy. Original measurements remain unchanged. Invalid output becomes counted silence.</p>
+<label for="combine">Axis processing</label><select id="combine"><option value="selected">Selected axis</option><option value="mean">Mean of available axes</option><option value="magnitude">Vector magnitude (nonlinear)</option></select>
+<div class="field-row"><div><label for="highpass">High-pass Hz</label><input id="highpass" type="number" value="20" min="0" step="1"></div><div><label for="lowpass">Low-pass Hz</label><input id="lowpass" type="number" placeholder="Auto" min="0" step="1"></div></div>
+<div class="field-row"><div><label for="gain">Gain</label><input id="gain" type="number" value="1" min="0" step="0.1"></div><div><label for="output-rate">Output Hz</label><select id="output-rate"><option>8000</option><option>16000</option><option selected>48000</option></select></div></div>
+<div class="field-row"><div><label for="filter-taps">FIR taps</label><select id="filter-taps"><option>65</option><option selected>129</option><option>257</option><option>513</option><option>1025</option></select></div><div><label for="interpolate">Fill at most (samples)</label><input id="interpolate" type="number" min="0" max="32" value="0"></div></div>
+<div class="field-row"><div><label for="full-scale">PCM full scale (input units)</label><input id="full-scale" type="number" min="0" placeholder="32768 for counts"></div><div><label for="listening-segment">Clock segment (optional)</label><input id="listening-segment" type="number" min="0" placeholder="One reset epoch"></div></div>
+<p class="hint">Any interpolation is listening-only and is recorded in the sidecar. It recovers zero physical samples.</p>
+<button id="derive" type="button">Create listening WAV</button>
+</details>
+</section>
+<section class="section">
+<details id="capture-controls"><summary>Physical capture controls</summary>
+<p class="hold-note">USB acquisition timing and BLE hardware acceptance remain on HOLD. These controls start a new diagnostic attempt only when you press Record.</p>
+<label for="transport">Transport and representation</label><select id="transport"><option value="ble">BLE · raw selected-axis counts</option><option value="usb">Native USB · derived 48 kHz PCM + CDC</option></select>
+<button id="scan" type="button">List selected transport devices</button>
+<div id="ble-fields"><label for="ble-device">Exact BLE address / unique name</label><input id="ble-device" type="text" spellcheck="false" placeholder="Choose from the device list"></div>
+<div id="usb-fields" hidden><label for="serial">Full USB serial</label><input id="serial" type="text" spellcheck="false" placeholder="12 uppercase hexadecimal digits" maxlength="12">
+<div class="field-row"><div><label for="cdc">Application CDC</label><input id="cdc" type="text" placeholder="COM11"></div><div><label for="audio-index">Audio input index</label><input id="audio-index" type="number" min="0" placeholder="WASAPI index"></div></div></div>
+<div class="field-row"><div><label for="capture-axis">Source axis</label><select id="capture-axis"><option value="z">Z</option><option value="x">X</option><option value="y">Y</option></select></div><div><label for="range">Range ±g</label><select id="range"><option>2</option><option>4</option></select></div></div>
+<div class="field-row"><div><label for="policy">Physical profile</label><select id="policy"><option value="safe">SAFE (unqualified)</option><option value="medium">MEDIUM (blocked)</option><option value="high">HIGH (blocked)</option><option value="auto">AUTO</option></select></div><div><label for="capture-duration">Seconds</label><input id="capture-duration" type="number" value="10" min="0.1" max="120" step="0.1"></div></div>
+<label for="led">Observed LED state</label><select id="led"><option value="unknown">Unknown</option><option value="off">Observed off</option><option value="on">Observed on</option></select>
+<label for="capture-note">Diagnostic purpose / fixture</label><textarea id="capture-note" rows="2" placeholder="Why this attempt is useful; actual fixture and observations"></textarea>
+<button id="capture" class="record-button" type="button">Record selected physical device</button>
+<p class="hint">No automatic reconnect, source fallback, flashing or playback. Each attempt creates a separate recording.</p>
+</details>
+</section>
+<div class="workspace"><span class="eyebrow">LOCAL WORKSPACE</span><p id="workspace-path"></p></div>
+</aside>
+<main>
+<section class="status-strip" aria-live="polite"><div><span id="job-dot" class="dot"></span><strong id="job-label">Ready for a recording</strong><p id="job-detail">Open a session or explicitly create a synthetic fixture.</p></div><button id="cancel" type="button" disabled>Cancel operation</button></section>
+<div id="error" class="error" role="alert" hidden></div>
+<section id="empty" class="empty-state"><div class="empty-signal" aria-hidden="true">∿</div><div class="eyebrow">A MEASUREMENT STARTS WITH ITS SOURCE</div>
+<h2>Inspect vibration.<br>Keep the uncertainty visible.</h2><p>Open an archived recording or create a labelled test fixture. View signals, source gaps, spectral structure and processing choices together.</p>
+<div class="principles"><div><strong>Raw first</strong><span>Original bytes and sample indices stay intact.</span></div><div><strong>Timing visible</strong><span>Gaps and reset boundaries split analysis windows.</span></div><div><strong>Rates separate</strong><span>48 kHz audio output is never sensor bandwidth.</span></div></div>
+</section>
+<div id="sessions" class="session-grid"></div>
+<section id="comparison-panel" class="panel" hidden><div class="panel-heading"><h2>Recording comparison</h2><span class="eyebrow">COMPATIBILITY CHECKED</span></div><div id="comparison"></div></section>
+<section id="tools-panel" class="panel" hidden>
+<div class="panel-heading"><h2>Inspection &amp; export</h2><button id="export" type="button">Export raw + report ZIP</button></div>
+<div class="inspection-grid">
+<div><h3>Event markers</h3><p class="muted">Annotations are saved separately; the raw recording is sealed.</p>
+<div class="marker-form"><input id="marker-time" type="number" placeholder="Time (s)" step="0.001" aria-label="Marker time in seconds"><input id="marker-label" type="text" placeholder="Event label" maxlength="200" aria-label="Marker label"><button id="marker-add" type="button">Add</button></div>
+<div id="markers"></div><button id="event-compare" type="button">Compare marked events</button><div id="event-result"></div></div>
+<div><h3>Harmonic inspection</h3><div class="marker-form"><input id="fundamental" type="number" value="64" min="0.01" step="0.1" aria-label="Candidate fundamental frequency in Hz"><span>Hz</span><button id="harmonics" type="button">Inspect</button></div><div id="harmonic-result"></div><p class="hint">A spectral harmonic pattern alone does not identify a machine condition or prove a physical resonance.</p></div>
+</div>
+<details><summary>Calibration, timing and analysis metadata</summary><pre id="metadata"></pre></details>
+</section>
+<section id="device-panel" class="panel" hidden><h2>Explicit device enumeration</h2><pre id="devices"></pre></section>
+<section id="live-panel" class="panel" hidden><h2>Capture observation</h2><div id="live-metrics" class="metrics"></div><pre id="live-observation"></pre></section>
+<section id="downloads-panel" class="panel" hidden><h2>Saved exports</h2><div id="downloads"></div></section>
+<footer><span>Local analysis · no external assets or cloud processing</span><span>CM-010 / source and transport evidence remain distinct</span></footer>
+</main>
+</div>
+</body>
+</html>

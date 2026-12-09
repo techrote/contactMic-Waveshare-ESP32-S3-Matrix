@@ -1,0 +1,25 @@
+test_csv_requires_units_and_retains_timing_and_masks (test_lab_workflow.RecordingTests.test_csv_requires_units_and_retains_timing_and_masks) ... ok
+test_export_integrity_and_incomplete_refusal (test_lab_workflow.RecordingTests.test_export_integrity_and_incomplete_refusal) ... ok
+test_failed_import_preserves_original_and_committed_prefix (test_lab_workflow.RecordingTests.test_failed_import_preserves_original_and_committed_prefix) ... ok
+test_invalid_source_claim_and_malformed_rows (test_lab_workflow.RecordingTests.test_invalid_source_claim_and_malformed_rows) ... ok
+test_large_stream_and_selection_limit (test_lab_workflow.RecordingTests.test_large_stream_and_selection_limit) ... ok
+test_no_overwrite_and_metadata_frozen_after_samples (test_lab_workflow.RecordingTests.test_no_overwrite_and_metadata_frozen_after_samples) ... ok
+test_original_bytes_attachment_hash_and_no_replace (test_lab_workflow.RecordingTests.test_original_bytes_attachment_hash_and_no_replace) ... ok
+test_process_death_keeps_atomic_prefix_and_explicit_incomplete_state (test_lab_workflow.RecordingTests.test_process_death_keeps_atomic_prefix_and_explicit_incomplete_state) ... ok
+test_report_reproducible_identity_and_overwrite_refusal (test_lab_workflow.RecordingTests.test_report_reproducible_identity_and_overwrite_refusal) ... ok
+test_roundtrip_preserves_gaps_invalid_rows_and_resets_without_mutation (test_lab_workflow.RecordingTests.test_roundtrip_preserves_gaps_invalid_rows_and_resets_without_mutation) ... ok
+test_sql_corruption_and_reinterpretation_rejected (test_lab_workflow.RecordingTests.test_sql_corruption_and_reinterpretation_rejected) ... ok
+test_usb_failed_bundle_import_retains_verdict_and_every_file (test_lab_workflow.RecordingTests.test_usb_failed_bundle_import_retains_verdict_and_every_file) ... ok
+test_wav_import_is_derived_pcm_and_original_is_exact (test_lab_workflow.RecordingTests.test_wav_import_is_derived_pcm_and_original_is_exact) ... ok
+test_raw_ble_bypasses_resampling_and_preserves_rejected_bytes (test_lab_workflow.CaptureTests.test_raw_ble_bypasses_resampling_and_preserves_rejected_bytes) ... ok
+test_unavailable_source_has_no_synthetic_fallback (test_lab_workflow.CaptureTests.test_unavailable_source_has_no_synthetic_fallback) ... ok
+test_disconnect_ends_generation_and_preserves_attempt (test_lab_workflow.CaptureTests.test_disconnect_ends_generation_and_preserves_attempt) ... ok
+test_cancel_before_discovery_has_no_device_access (test_lab_workflow.CaptureTests.test_cancel_before_discovery_has_no_device_access) ... ok
+test_source_wrap_is_unwrapped_without_padding (test_lab_workflow.CaptureTests.test_source_wrap_is_unwrapped_without_padding) ... ok
+test_help_imports_no_hardware_or_numpy (test_lab_workflow.CLIWorkflowTests.test_help_imports_no_hardware_or_numpy) ... ok
+test_real_cli_demo_reopen_analyze_compare_export (test_lab_workflow.CLIWorkflowTests.test_real_cli_demo_reopen_analyze_compare_export) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 3.855s
+
+OK

@@ -1,0 +1,21 @@
+test_absolute_and_parent_escape_are_refused (test_cm010_firmware_artifact.FirmwareArtifactTests.test_absolute_and_parent_escape_are_refused) ... ok
+test_copies_exact_known_bytes_and_preserves_offset_mapping (test_cm010_firmware_artifact.FirmwareArtifactTests.test_copies_exact_known_bytes_and_preserves_offset_mapping) ... ok
+test_interrupted_copy_does_not_publish_complete_directory (test_cm010_firmware_artifact.FirmwareArtifactTests.test_interrupted_copy_does_not_publish_complete_directory) ... ok
+test_missing_image_map_and_flash_members_are_refused (test_cm010_firmware_artifact.FirmwareArtifactTests.test_missing_image_map_and_flash_members_are_refused) ... ok
+test_mutated_input_after_plan_is_rejected (test_cm010_firmware_artifact.FirmwareArtifactTests.test_mutated_input_after_plan_is_rejected) ... ok
+test_overlapping_offsets_duplicate_json_and_wrong_target_fail (test_cm010_firmware_artifact.FirmwareArtifactTests.test_overlapping_offsets_duplicate_json_and_wrong_target_fail) ... ok
+test_symlink_escape_is_refused (test_cm010_firmware_artifact.FirmwareArtifactTests.test_symlink_escape_is_refused) ... ok
+test_usb_radio_or_dirty_checkout_cannot_get_a_complete_bundle (test_cm010_firmware_artifact.FirmwareArtifactTests.test_usb_radio_or_dirty_checkout_cannot_get_a_complete_bundle) ... ok
+test_conflicting_target_inputs_rejected (test_toolchain_contract.ToolchainContractTests.test_conflicting_target_inputs_rejected) ... ok
+test_exact_version_accepted (test_toolchain_contract.ToolchainContractTests.test_exact_version_accepted) ... ok
+test_explicit_s3_accepted (test_toolchain_contract.ToolchainContractTests.test_explicit_s3_accepted) ... ok
+test_missing_environment_rejected (test_toolchain_contract.ToolchainContractTests.test_missing_environment_rejected) ... ok
+test_missing_version_file_rejected (test_toolchain_contract.ToolchainContractTests.test_missing_version_file_rejected) ... ok
+test_other_versions_rejected (test_toolchain_contract.ToolchainContractTests.test_other_versions_rejected) ... ok
+test_wrong_cmake_target_rejected (test_toolchain_contract.ToolchainContractTests.test_wrong_cmake_target_rejected) ... ok
+test_wrong_environment_target_rejected (test_toolchain_contract.ToolchainContractTests.test_wrong_environment_target_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 2.376s
+
+OK

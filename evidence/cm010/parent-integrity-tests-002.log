@@ -1,0 +1,20 @@
+test_ble_audio_before_session_fails_with_original_retained (test_lab_integrity.IntegrityTests.test_ble_audio_before_session_fails_with_original_retained) ... ok
+test_ble_replay_rejects_changed_parse_source (test_lab_integrity.IntegrityTests.test_ble_replay_rejects_changed_parse_source) ... ok
+test_event_page_enforces_byte_budget_and_resumes (test_lab_integrity.IntegrityTests.test_event_page_enforces_byte_budget_and_resumes) ... ok
+test_event_pagination_retains_each_id_once (test_lab_integrity.IntegrityTests.test_event_pagination_retains_each_id_once) ... ok
+test_explicit_synthetic_wav_and_sidecar_identity (test_lab_integrity.IntegrityTests.test_explicit_synthetic_wav_and_sidecar_identity) ... ok
+test_export_refuses_analysis_from_different_recording (test_lab_integrity.IntegrityTests.test_export_refuses_analysis_from_different_recording) ... ok
+test_export_verification_receipt_cannot_race_source_hash (test_lab_integrity.IntegrityTests.test_export_verification_receipt_cannot_race_source_hash) ... ok
+test_failed_usb_with_wav_remains_evidence_only_and_exports (test_lab_integrity.IntegrityTests.test_failed_usb_with_wav_remains_evidence_only_and_exports) ... ok
+test_generic_wav_cannot_claim_native_usb_origin (test_lab_integrity.IntegrityTests.test_generic_wav_cannot_claim_native_usb_origin) ... ok
+test_imported_pcm_rails_remain_observable (test_lab_integrity.IntegrityTests.test_imported_pcm_rails_remain_observable) ... ok
+test_loader_binds_exact_file_and_selection (test_lab_integrity.IntegrityTests.test_loader_binds_exact_file_and_selection) ... ok
+test_recovery_rejects_source_mutation_during_copy (test_lab_integrity.IntegrityTests.test_recovery_rejects_source_mutation_during_copy) ... ok
+test_shutdown_queue_discards_are_distinct_and_idempotent (test_lab_integrity.IntegrityTests.test_shutdown_queue_discards_are_distinct_and_idempotent) ... ok
+test_stream_holds_one_snapshot_across_blocks (test_lab_integrity.IntegrityTests.test_stream_holds_one_snapshot_across_blocks) ... ok
+test_wal_cannot_bypass_single_file_source_identity (test_lab_integrity.IntegrityTests.test_wal_cannot_bypass_single_file_source_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.468s
+
+OK

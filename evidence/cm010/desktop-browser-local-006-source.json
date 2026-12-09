@@ -1,0 +1,20 @@
+{
+  "commit": "399a6d1553f7effb796c2f10a93970531914d1c7",
+  "files_sha256": {
+    "host/src/contactmic/lab_app.py": "791a4147ce021e25541e0eb3e3b8134236ad5f10ff43a901783b2396a7a55cc8",
+    "host/src/contactmic/lab_assets/index.html": "b0b4c120913ef07faedb1fe4e6edd55ada7b4852ddd984e22404b9b30172b6e5",
+    "host/src/contactmic/lab_assets/lab.css": "67ed65b5ee29fe5795b07b3cf23aae3fe0c54b4612aab909e42955055ab75c28",
+    "host/src/contactmic/lab_assets/lab.js": "09cd50b55bd25cd8b07025cb0962a3a55b2266168a48d14c5531aa3ea35a2fcf",
+    "host/src/contactmic/lab_tasks.py": "a2d9406789b1981ccaad56f6220fb8a1ad62461befe0ee2189d9ea7389b91c2c",
+    "host/src/contactmic/lab_session.py": "add65eeb503bd8fbae6e3341eedc885f07568b5b09b960087e4b8e5a041b1acd",
+    "host/src/contactmic/lab_analysis.py": "016984ecb1e0325605af2b3a58364741f33711c7fdcab885a958ef6f9f55677d",
+    "host/src/contactmic/lab_dsp.py": "12ab8acd8ddea833b1b5d9625b2c7e05927d718ed8f1973000935e07af7c8f15",
+    "host/src/contactmic/lab_fixtures.py": "3e7d01bb36920cb5cf0fa55d5fac67e630c486df895553ff193db8f63bf5fc8b",
+    "host/src/contactmic/lab_listening.py": "ce8cf21db4d58155f8dc2fdd5679a22c326dac5b0cb66cb60030cd4bf014bdb9",
+    "host/src/contactmic/lab_export.py": "f40dd0892cda1b4b352dda547bd03441733ce91fff53c090330b0e142ea401c2",
+    "tools/cm010_browser_smoke.py": "1d321908faeba898afe804d104586ab544b0db39bd026396aabb6593b377ceb9"
+  },
+  "notes": "Exact source-file hashes observed for successful browser attempt006. Base Git HEAD plus C completion changes; not asserted to be a clean integration head. Metadata-only source_identity instrumentation was added to the script after this attempt for subsequent CI.",
+  "browser": "Chromium141.0.7390.37",
+  "playwright": "1.56.0"
+}

@@ -1,0 +1,72 @@
+{
+  "attempts": [
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "help"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "demo-tones"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "demo-gaps"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "verify"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "analysis"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "comparison"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "listening"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "export"
+    },
+    {
+      "returncode": 0,
+      "status": "pass",
+      "step": "export-integrity"
+    },
+    {
+      "assets_served": true,
+      "sample_count": 2048,
+      "status": "pass",
+      "step": "launch-reopen-1"
+    },
+    {
+      "assets_served": true,
+      "sample_count": 2048,
+      "status": "pass",
+      "step": "launch-reopen-2"
+    }
+  ],
+  "command": [
+    "/tmp/cm010-host/bin/python",
+    "-I",
+    "-m",
+    "contactmic.lab_cli"
+  ],
+  "hardware_opened": false,
+  "physical_acceptance": "HOLD",
+  "schema": "contactmic.lab.package-smoke.v1",
+  "source": "explicit synthetic fixtures",
+  "status": "pass"
+}
