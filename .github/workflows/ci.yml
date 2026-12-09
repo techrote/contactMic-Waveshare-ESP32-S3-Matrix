@@ -202,6 +202,8 @@ jobs:
         with:
           name: cm010-windows-evaluator-${{ github.event.pull_request.head.sha }}
           path: build/artifacts/windows
+          # The scoped runtime includes four inventoried hidden vendor data/config files.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 

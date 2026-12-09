@@ -31,6 +31,17 @@ collector tests passed, including a real ownership-mismatch negative control,
 dirty-source detection and verification that command-scoped trust is not persisted.
 This failed run is retained; it is not counted as passing firmware qualification.
 
+Independent download inspection of that run's Windows artifact matched its
+33,814,248-byte ZIP and SHA-256
+`ce59969b1bee98f6b28c5eef38f089f6c536f49e4c3f628e23ecd9276a66c7af`.
+All present files matched their inventory, but upload-artifact's default hidden
+file exclusion omitted four inventoried vendor files (two PortAudio workflow
+files and two NumPy f2py test maps). The executable's twelve CLI/reopen checks
+and ten browser actions passed, but this archive is not claimed to have complete
+inventory closure. The scoped Windows staging-directory upload now explicitly
+includes hidden files; final artifact bytes require independent download/hash
+verification. Source checkout directories and credentials are not upload inputs.
+
 Firmware and Windows uploads are scoped to this mission branch and expire after
 seven days. Build/verification recipes and these small receipts remain durable
 in source control. The Windows artifact includes package/GUI attempts and exact
